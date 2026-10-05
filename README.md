@@ -1,0 +1,61 @@
+# Trilha de Barro 2
+
+Jogo 3D de off-road que roda direto no navegador. Terra roxa, barro fundo, poças, morros de desafio e uma bancada para montar o seu veículo peça por peça.
+
+Feito com [three.js](https://threejs.org/) (r128, carregado por CDN) em um único arquivo HTML, sem etapa de build. O servidor de rede local é Node.js puro, sem dependências.
+
+## Como jogar
+
+**Sozinho:** abra o `index.html` no navegador (dois cliques) ou publique no GitHub Pages.
+
+**Multijogador na rede local:**
+
+```bash
+npm start
+# ou: node server.js
+```
+
+O terminal mostra o endereço da rede, por exemplo `http://192.168.0.15:3000`. Os amigos no mesmo Wi-Fi abrem esse endereço. Na primeira vez, o Windows pede para liberar o Node no firewall: marque **Redes privadas**.
+
+Para outra porta: `node server.js 8080`.
+
+## Controles
+
+| Ação | Tecla |
+|---|---|
+| Acelerar e frear / ré | W S ou ↑ ↓ |
+| Esterçar | A D ou ← → |
+| Freio de mão | Espaço |
+| Trocar câmera | C |
+| Voltar à estrada | R |
+| Trocar veículo | V |
+| Guincho: prender e soltar | G |
+| Guincho: puxar (segurar) | F |
+| Garagem | Esc |
+| Som | M |
+
+**Bancada de montagem:** clique numa peça e clique na bancada para colocar. Arraste para mover, Shift + arrastar muda a altura. R gira, Q e E sobem e descem, I K J L inclinam, D duplica, M liga o espelho, Ctrl+Z desfaz. Arraste o fundo, use as setas ou dois dedos no touchpad para girar a câmera.
+
+## O que tem
+
+- 18 veículos de fábrica, de moto de morro 1000cc a caminhão de rali 6x6
+- Oficina com 15 categorias: suspensão, pneus, turbo e pressão, motor, escapamento, rodas, capô, para-choque, faróis, body kit, guincho e pintura
+- Bancada de montagem livre com mais de 60 peças, até 10 rodas em qualquer lugar, modelos prontos e centro de gravidade visível
+- 5 mapas: Trilha da Serra, Travessia do Vale, Atoleiro, Morro do Desafio e Morro Gigante (com checkpoints)
+- Guincho em árvores e em outros jogadores
+- Hora do dia (manhã, meio-dia, entardecer) e modo gráfico leve
+- Multijogador na rede local com colisão entre carros e placar
+
+## Estrutura
+
+```
+index.html     o jogo inteiro (HTML, CSS e JavaScript)
+server.js      servidor HTTP + WebSocket para jogar em rede local
+package.json   atalho "npm start"
+```
+
+Recordes, peças da oficina, projetos da bancada e preferências ficam salvos no `localStorage` do navegador de cada jogador.
+
+## Publicar no GitHub Pages
+
+Em **Settings → Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`. Em alguns minutos o jogo fica em `https://SEU-USUARIO.github.io/NOME-DO-REPO/`. No GitHub Pages o jogo roda só no modo de um jogador, porque o multijogador precisa do `server.js` rodando na sua rede.

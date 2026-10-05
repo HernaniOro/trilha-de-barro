@@ -1,0 +1,15 @@
+{
+  "name": "trilha-de-barro",
+  "version": "2.0.0",
+  "description": "Jogo 3D de off-road no navegador: trilha de terra, barro, oficina, bancada de montagem e multijogador na rede local.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js 3000"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "keywords": ["jogo", "threejs", "offroad", "webgl", "multiplayer"],
+  "private": true
+}
