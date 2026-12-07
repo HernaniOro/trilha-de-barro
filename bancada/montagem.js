@@ -119,11 +119,11 @@ function buildSpec(usados) {
   if (bike) {
     const [fw2, rw2] = wheels;
     mounts = [[fw2.x - cx + .11, my, fw2.z - cz], [fw2.x - cx - .11, my, fw2.z - cz], [rw2.x - cx + .11, my, rw2.z - cz], [rw2.x - cx - .11, my, rw2.z - cz]];
-    wheelInfo = [fw2, fw2, rw2, rw2].map((w3, i2) => ({ rad: PARTS[w3.t].w, front: i2 < 2, tread: PARTS[w3.t].tread }));
+    wheelInfo = [fw2, fw2, rw2, rw2].map((w3, i2) => ({ rad: PARTS[w3.t].w, front: i2 < 2, tread: PARTS[w3.t].tread, m: PARTS[w3.t].m }));
   } else {
     mounts = wheels.map(w => [w.x - cx, my, w.z - cz]);
     // esterçam as rodas do trecho da frente (até 0,9 m da roda mais adiantada)
-    wheelInfo = wheels.map(w => ({ rad: PARTS[w.t].w, front: zFront - w.z < .9, tread: PARTS[w.t].tread }));
+    wheelInfo = wheels.map(w => ({ rad: PARTS[w.t].w, front: zFront - w.z < .9, tread: PARTS[w.t].tread, m: PARTS[w.t].m }));
   }
   const radF = wheelInfo[0].rad, radR = wheelInfo[wheelInfo.length - 1].rad;
   const gripAvg = wheels.reduce((a3, w) => a3 + (PARTS[w.t].gw || 1), 0) / wheels.length;
@@ -131,7 +131,7 @@ function buildSpec(usados) {
   const tandem = 0;
   let pw = 1, water = 1;
   for (const p2 of P) { const Q = PARTS[p2.t]; if (Q.pw) pw *= Q.pw; if (Q.water) water = Math.min(water, Q.water); }
-  let power = 0, torque = 0;
+  let power = 0, torque = 0, rpmMax = 0, bigE = 0;
   for (const en of P.filter(p => PARTS[p.t].e)) {
     const Q = PARTS[en.t];
     let mult = 1, n = 0;
@@ -140,6 +140,7 @@ function buildSpec(usados) {
       if (Math.hypot(t.x - en.x, t.z - en.z) < 1.3) { mult *= PARTS[t.t].t; n++; }
     }
     power += Q.e * mult * pw; torque += Q.e * mult * pw * (Q.tq || 1) / 22;
+    if (Q.e > bigE) { bigE = Q.e; rpmMax = Q.rpm; }
   }
   const k = m * G / (Math.max(4, bike ? 4 : wheels.length) * comp);
   const cdK = .09 * sp[3], karK = .35 * sp[2];
@@ -160,7 +161,7 @@ function buildSpec(usados) {
   const guid = P.some(p2 => PARTS[p2.t].bar);
   const spec = {
     id: 'custom', name: BUILD.name || 'Meu projeto', custom: 1, waterM: water,
-    rad: radF, radRear: radR, tireW: bike ? .6 : 1, rest, maxc: rest * sp[1], k, cd: k * cdK, kar: k * karK, suspName,
+    rad: radF, radRear: radR, tireW: bike ? .6 : 1, rpmMax: rpmMax || undefined, diffCenter: wheels.length > 4 ? .8 : undefined, rest, maxc: rest * sp[1], k, cd: k * cdK, kar: k * karK, suspName,
     tandem: undefined, wheelInfo,
     bike: bike || undefined, lean: bike || undefined, rwd: bike || undefined, tc: bike || undefined,
     stab: bike ? m * 34 : undefined, yawAssist: bike ? .82 : undefined, steerRate: bike ? 5 : undefined,

@@ -232,24 +232,17 @@ function makeVehicle(spec) {
     const side = m[0] > 0 ? 1 : -1;
     const pivot = new THREE.Group(), spinner = new THREE.Group();
     pivot.position.set(m[0], m[1] - spec.rest, m[2]); pivot.add(spinner);
-    let pivot2 = null, spinner2 = null;
     if (!spec.bike || i % 2 === 0) {
-      const wrad = spec.wheelInfo ? spec.wheelInfo[i].rad : (spec.radRear && i >= 2) ? spec.radRear : spec.rad;
+      const wrad = wheelRadOf(spec, i);
       const wwid = spec.wheelInfo ? spec.tireW : (spec.tireWRear && i >= 2) ? spec.tireWRear : spec.tireW;
       const wtr = spec.wheelInfo ? (spec.wheelInfo[i].tread || spec.tread) : spec.tread;
       const mk = (g2, off) => { const wh = makeWheel(spec.bike ? 1 : side, wrad, wwid, spec.rim, wtr); wh.position.x = off; g2.add(wh); };
       mk(spinner, spec.bike ? -m[0] : 0);
-      if (spec.tandem && i >= 2) {
-        pivot2 = new THREE.Group(); spinner2 = new THREE.Group();
-        pivot2.position.set(m[0], m[1] - spec.rest, m[2] - spec.tandem * 2);
-        pivot2.add(spinner2); mk(spinner2, 0); body.add(pivot2);
-        pivot.position.z = m[2];
-      }
     }
     body.add(pivot);
     return {
-      m: new V3(...m), mw: new V3(), front: spec.wheelInfo ? spec.wheelInfo[i].front : i < 2, side, pivot, spinner, pivot2, spinner2,
-      rad: spec.wheelInfo ? spec.wheelInfo[i].rad : (spec.radRear && i >= 2) ? spec.radRear : spec.rad,
+      m: new V3(...m), mw: new V3(), front: spec.wheelInfo ? spec.wheelInfo[i].front : i < 2, side, pivot, spinner,
+      rad: wheelRadOf(spec, i), omega: 0, tDrive: 0, mu: 0, mate: -1,
       t: 1, comp: 0, ground: false, hp: new V3(), n: new V3(0, 1, 0), wf: new V3(0, 0, 1), ws: new V3(1, 0, 0),
       vl: 0, vs: 0, spin: 0, mud: 0, d: 0, pud: -1, water: 0, waterY: 0, load: 0, rot: 0, ext: spec.rest, lastMark: new V3(1e9, 0, 0), wasWet: false
     };

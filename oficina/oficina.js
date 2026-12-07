@@ -107,11 +107,13 @@ let modStore = {};
 try { modStore = JSON.parse(localStorage.getItem('trilha-barro-mods') || '{}') || {}; } catch (e) { modStore = {}; }
 const getMods = id => (modStore[id] = modStore[id] || {});
 const saveMods = () => { try { localStorage.setItem('trilha-barro-mods', JSON.stringify(modStore)); } catch (e) { } };
-const modOpt = (id, cat) => MODS[cat].opts.find(o => o.id === getMods(id)[cat]) || MODS[cat].opts[0];
+// sem escolha salva vale a opção original, que nem sempre é a primeira da lista (pneus)
+const modPick = (cat, id) => MODS[cat].opts.find(o => o.id === id) || MODS[cat].opts.find(o => o.id === 'orig') || MODS[cat].opts[0];
+const modOpt = (id, cat) => modPick(cat, getMods(id)[cat]);
 
 function effSpec(i, mods) {
   const b = SPECS[i], src = mods || getMods(b.id);
-  const pick = c => MODS[c].opts.find(o => o.id === src[c]) || MODS[c].opts[0];
+  const pick = c => modPick(c, src[c]);
   const sel = Object.keys(MODS).map(pick);
   const mul = k => sel.reduce((a, o) => a * ((o.f && o.f[k]) || 1), 1);
   const add = k => sel.reduce((a, o) => a + ((o.f && o.f[k]) || 0), 0);
@@ -123,10 +125,20 @@ function effSpec(i, mods) {
   const trackAdd = b.bike ? 0 : add('trackAdd') * halfT / .8;
   const e = Object.assign({}, b);
   e.base = b; e.mass = mass;
-  e.rad = b.rad * radM; e.tireW = b.tireW * (radM > 1 ? 1 + (radM - 1) * .9 : 1);
+  const tw = radM > 1 ? 1 + (radM - 1) * .9 : 1;
+  e.rad = b.rad * radM; e.tireW = b.tireW * tw;
+  // o pneu novo vale para todas as rodas: a traseira das motos de morro e as rodas da bancada tinham raios próprios
+  if (b.radRear) e.radRear = b.radRear * radM;
+  if (b.tireWRear) e.tireWRear = b.tireWRear * tw;
+  if (b.wheelInfo) e.wheelInfo = b.wheelInfo.map(w => Object.assign({}, w, { rad: w.rad * radM }));
   e.rest = b.rest * mul('restM'); e.maxc = b.maxc * mul('maxcM');
   e.k = b.k * mul('kM') * mr; e.cd = b.cd * mul('cdM') * mr; e.kar = b.kar * mul('karM') * mr;
   e.mounts = b.mounts.map(([x, y, z]) => [x + Math.sign(x) * trackAdd, y - lift, z]);
+  // 6x6 e 6 rodas: o terceiro eixo é um contato de verdade, e a mola de cada roda divide a carga por seis
+  if (b.tandem && e.mounts.length === 4) {
+    for (const m of e.mounts.slice(2)) e.mounts.push([m[0], m[1], m[2] - b.tandem * 2]);
+    e.k *= 4 / 6; e.cd *= 4 / 6; e.kar *= 4 / 6;
+  }
   const tr = (halfT + trackAdd) / halfT;
   e.inertia = new V3(b.inertia.x * mr, b.inertia.y * mr * (1 + (tr - 1) * .5), b.inertia.z * mr * tr * tr);
   const boost = pick('turbo').id === 'orig' ? 1 : mul('boost');
@@ -155,13 +167,14 @@ function effSpec(i, mods) {
   e.colZ = Array.from({ length: nC }, (_, k) => lerp(zmin + e.bodyR * .8, zmax - e.bodyR * .8, k / (nC - 1)));
   e.hook = A0.front ? new V3(0, A0.front[1] + .12 * (A0.sc || 1), A0.front[0] + .12 * (A0.sc || 1)) : new V3(0, 0, zmax);
   e.camH = (b.camH || 0) + lift + (e.rad - b.rad);
+  e.pt = ptOf(e);
   return e;
 }
 
 function statsOf(e) {
   const top = Math.min(e.top, Math.cbrt(e.power / e.aero) * 3.6);
   const pw = e.power / e.mass, a = Math.min(e.force, e.mass * G * .95 * e.grip) / e.mass;
-  const comp = e.mass * G / 4 / e.k;
+  const comp = e.mass * G / Math.max(4, e.mounts.length) / e.k;
   const h = e.rad + e.rest - comp - e.mounts[0][1];
   const ssf = e.bike ? 1.15 : Math.max(.3, ...e.mounts.map(q => Math.abs(q[0]))) / h;
   const off = e.mudGrip * .5 + e.rad * 1.2 + e.maxc + (e.rwd ? -.2 : 0) - (e.waterM - 1) * .4 + (e.winch ? e.winch.range / 100 : 0);
@@ -330,4 +343,3 @@ function rebuildVehicle(i) {
   if (i === vIdx) { switchVehicle(i, true); veh.group.scale.setScalar(.92); }
   else vehicles[i].group.visible = false;
 }
-applySpec(0);
