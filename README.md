@@ -26,6 +26,8 @@ Para outra porta: `node server.js 8080`.
 | Acelerar e frear / ré | W S ou ↑ ↓ |
 | Esterçar | A D ou ← → |
 | Freio de mão | Espaço |
+| Reduzida (câmbio baixo, só em carros) | Z |
+| Travar diferenciais | X |
 | Trocar câmera | C |
 | Voltar à estrada | R |
 | Trocar veículo | V |
@@ -56,7 +58,7 @@ mapas/           mundo, relevo, estrada, os 5 mapas
 barro/           chão (texturas CC0 da Poly Haven, mistura por altura), poças e barro no veículo
 vegetacao/       árvores e arbustos gerados em código, capim em tufos, vento, cercas
 veiculos/        formas, modelos (carroceria, rodas, pneus) e os 18 veículos de fábrica
-fisica/          estado do carro e passo de física
+fisica/          estado do carro, pneu, motor, câmbio, diferenciais e passo de física
 guincho/         guincho e colisões
 efeitos/         partículas e marcas de pneu
 audio/           motor e sons

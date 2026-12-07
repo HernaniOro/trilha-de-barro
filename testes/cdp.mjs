@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 export async function abrir(url, { porta = 9400 + Math.floor(Math.random() * 400) } = {}) {
   const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'trilha-cdp-'));
-  const proc = spawn(process.env.CHROMIUM || '/usr/bin/chromium', ['--headless=new', '--no-sandbox', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', `--remote-debugging-port=${porta}`, `--user-data-dir=${dir}`, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(process.env.CHROMIUM || '/usr/bin/chromium', ['--headless=new', '--no-sandbox', '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', `--remote-debugging-port=${porta}`, `--user-data-dir=${dir}`, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
   let alvos;
   for (let i = 0; i < 100; i++) {
     try { alvos = await (await fetch(`http://127.0.0.1:${porta}/json`)).json(); if (alvos.some(t => t.type === 'page')) break; } catch (e) { }
