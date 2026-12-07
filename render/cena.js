@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Render ---------- */
-const { Sky: SkyMesh, CSM, PP, N8AOPostPass } = LIBS;
+const { Sky: SkyMesh, SunLight, PP, N8AOPostPass } = LIBS;
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -57,4 +57,8 @@ function updateEnvironment() {
   if (envRT) envRT.dispose();
   envRT = pmrem.fromScene(envScene, 0, 1, 2000);
   scene.environment = envRT.texture;
+}
+function clearEnvironment() {
+  if (envRT) { envRT.dispose(); envRT = null; }
+  scene.environment = null;
 }

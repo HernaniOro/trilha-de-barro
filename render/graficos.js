@@ -6,58 +6,27 @@ const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stri
 // Luzes em unidades físicas (sol em lux relativos, ambiente vem do céu). ex = exposição do AgX.
 // sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
-  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
-  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
-  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
+  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], amb: 0xaec3e0, ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
+  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
+  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
 };
-// Níveis (tabela do plano): Alto até 1,5x de resolução, 2 cascatas de 2048, N8AO e pós; Leve até 1x, 1 sombra de 1024, sem pós.
+// Níveis (tabela do plano): Alto até 1,5x de resolução (cai para 1x se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), cascatas de 1024, sem pós.
 const QUALITY = {
-  hi: { pixelRatio: isTouch ? 1.25 : 1.5, cascades: 2, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
-  lo: { pixelRatio: 1, cascades: 1, shadowSize: 1024, shadowFar: 60, post: false, tufts: .3, tuftFar: 40 }
+  hi: { pixelRatio: isTouch ? 1.25 : 1.5, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
+  lo: { pixelRatio: isTouch ? 1.25 : 1, shadowSize: 1024, shadowFar: 60, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
 };
 const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
 // farol do jogador (só no entardecer)
 const headlight = new THREE.SpotLight(0xfff1c8, 900, 70, .55, .55, 1.5);
 const headTarget = new THREE.Object3D(); scene.add(headlight, headTarget); headlight.target = headTarget; headlight.visible = false;
 
-// sombras em cascata: cada material iluminado precisa ser registrado no CSM, que sobrescreve onBeforeCompile
-// (o vento, por exemplo). Por isso o gancho original é guardado e reencadeado a cada reconstrução.
-let csm = null, csmGen = 0;
-const csmMats = new Set();
-function csmSetup(mat) {
-  const own = mat.userData.beforeCompile0, key0 = mat.userData.cacheKey0;
-  csm.setupMaterial(mat);
-  // sem chave nova o three.js reaproveita o programa já compilado do material e não chama onBeforeCompile,
-  // e os uniformes do CSM anterior (apagados por csm.dispose) ficam faltando
-  mat.customProgramCacheKey = () => (key0 ? key0.call(mat) : '') + 'csm' + csmGen;
-  const cs = mat.onBeforeCompile;
-  mat.onBeforeCompile = function (sh, r) { cs.call(this, sh, r); if (own) own.call(this, sh, r); };
-  mat.needsUpdate = true;
-}
-function csmRegister(mat) {
-  if (csmMats.has(mat) || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return;
-  csmMats.add(mat);
-  mat.userData.beforeCompile0 = mat.hasOwnProperty('onBeforeCompile') ? mat.onBeforeCompile : null;
-  mat.userData.cacheKey0 = mat.hasOwnProperty('customProgramCacheKey') ? mat.customProgramCacheKey : null;
-  if (csm) csmSetup(mat);
-}
-// todo objeto que entra na cena passa por aqui, de qualquer pasta
-const _add = THREE.Object3D.prototype.add;
-THREE.Object3D.prototype.add = function (...objs) {
-  _add.apply(this, objs);
-  for (const o of objs) o.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(csmRegister); });
-  return this;
-};
-function buildCSM() {
-  const q = quality();
-  if (csm) { csm.dispose(); csm.remove(); }
-  csmGen++;
-  csm = new CSM({ camera, parent: scene, cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', shadowMapSize: q.shadowSize, shadowBias: -.0003, lightDirection: SUN.clone().negate(), lightNear: 1, lightFar: 800, lightMargin: 120 });
-  csm.fade = q.cascades > 1;
-  csm.lights.forEach((l, i) => { l.shadow.normalBias = .04 + i * .05; });
-  csmMats.forEach(csmSetup);
-  applyTime();
-}
+// sol com sombras em cascata (2 cascatas, reajustadas à câmera a cada quadro pela própria luz)
+const sun = new SunLight(0xffffff, 1);
+sun.castShadow = true; sun.shadow.bias = -.0003; sun.shadow.normalBias = .06;
+scene.add(sun);
+// luz ambiente do Leve: hemisfério no lugar do mapa de ambiente do céu (que só o Alto calcula)
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
+scene.add(hemi);
 
 // vento na vegetação
 const WIND = { value: 0 };
@@ -131,7 +100,6 @@ function buildComposer() {
   composer.addPass(new PP.EffectPass(camera, new PP.SMAAEffect()));
 }
 function renderFrame() {
-  csm.update();
   if (quality().post) { if (!composer) buildComposer(); composer.render(); }
   else renderer.render(scene, camera);
 }
@@ -139,31 +107,45 @@ function applyTime() {
   const T = TOD[GFX.tod] || TOD.dia;
   SUN.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
   const mud = MAP && MAP.mud;
-  csm.lightDirection.copy(SUN).negate();
-  csm.lights.forEach(l => { l.color.setHex(T.sunC); l.intensity = T.sunI * (mud ? .75 : 1); });
+  sun.position.copy(SUN).multiplyScalar(100);
+  sun.color.setHex(T.sunC); sun.intensity = T.sunI * (mud ? .75 : 1);
   for (const sk of [sky, envSky]) {
     const u = sk.material.uniforms, k = T.sky;
     u.turbidity.value = k[0]; u.rayleigh.value = k[1]; u.mieCoefficient.value = k[2]; u.mieDirectionalG.value = k[3];
     u.sunPosition.value.copy(SUN);
   }
   envGround.material.color.setHex(T.ground);
-  updateEnvironment();
-  scene.environmentIntensity = T.env * (mud ? .95 : 1);
+  const k = T.env * (mud ? .95 : 1);
+  if (GFX.hi) { updateEnvironment(); scene.environmentIntensity = k; hemi.intensity = 0; }
+  else { clearEnvironment(); hemi.color.setHex(T.amb); hemi.groundColor.setHex(T.ground); hemi.intensity = k * 3.2; }
   FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2], THREE.SRGBColorSpace);
   renderer.toneMappingExposure = T.ex;
   if (satFx) { satFx.saturation = T.sat; bloomFx.intensity = T.bloom; }
   headlight.visible = T.lights;
 }
-// aplica o nível escolhido: resolução, sombras, pós-processamento e capim
+// aplica o nível escolhido: resolução, sombras, ambiente, pós-processamento e capim
+let ratioDropped = false, slowT = 0;
+function applyPixelRatio() {
+  renderer.setPixelRatio(ratioDropped ? 1 : Math.min(devicePixelRatio, quality().pixelRatio));
+  onResize();
+}
 function applyQuality() {
   const q = quality();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio));
-  onResize();
-  buildCSM();
+  ratioDropped = false; slowT = 0;
+  sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+  sun.shadow.map?.dispose(); sun.shadow.map = null;
+  sun.shadow.camera.far = q.shadowFar;
+  applyPixelRatio();
+  applyTime();
   applyGrass();
 }
 function gfxUpdate(dt) {
   WIND.value += dt;
+  // Alto cai para 1x se pesar: ~3 s de quadros acima de 34 ms, e só volta ao trocar de nível
+  if (GFX.hi && !ratioDropped && renderer.getPixelRatio() > 1) {
+    slowT = dt > .034 ? slowT + dt : Math.max(0, slowT - dt);
+    if (slowT > 3) { ratioDropped = true; applyPixelRatio(); }
+  }
   rippleTex.offset.x += dt * .018; rippleTex.offset.y += dt * .011;
   if (headlight.visible && veh) {
     const fw = _gf.set(0, 0, 1).applyQuaternion(car.q);

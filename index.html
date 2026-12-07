@@ -196,15 +196,12 @@
 <!-- Módulo inline de propósito: em file:// o navegador bloqueia módulos locais, mas aceita este e as importações do CDN.
      Ele expõe THREE e as bibliotecas como globais e carrega os scripts clássicos das pastas na ordem da lista. -->
 <script type="module">
-import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
-import { CSM } from 'three/addons/csm/CSM.js';
-import * as PP from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
-
-window.THREE = THREE;
-window.LIBS = { Sky, CSM, PP, N8AOPostPass };
-
+// As bibliotecas entram por import() dentro do try: se o CDN estiver fora, o erro cai na mensagem de conexão.
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement('script');
+  el.src = src; el.onload = ok; el.onerror = () => fail(new Error('Falha ao carregar ' + src));
+  document.body.appendChild(el);
+});
 // A ordem desta lista é a ordem de execução (ver AGENTS.md).
 const SCRIPTS = [
     'nucleo/util.js',
@@ -244,13 +241,14 @@ const SCRIPTS = [
     'garagem/telas.js',
     'nucleo/inicio.js'
 ];
-const loadScript = src => new Promise((ok, fail) => {
-  const el = document.createElement('script');
-  el.src = src; el.onload = ok; el.onerror = () => fail(new Error('Falha ao carregar ' + src));
-  document.body.appendChild(el);
-});
-try { for (const src of SCRIPTS) await loadScript(src); }
-catch (e) { document.getElementById('tLoad').textContent = 'Não foi possível carregar o jogo. Verifique a conexão.'; console.error(e); }
+try {
+  const THREE = await import('three');
+  const [{ Sky }, { SunLight }, PP, { N8AOPostPass }] = await Promise.all([
+    import('three/addons/objects/Sky.js'), import('three/addons/lights/SunLight.js'), import('postprocessing'), import('n8ao')]);
+  window.THREE = THREE;
+  window.LIBS = { Sky, SunLight, PP, N8AOPostPass };
+  for (const src of SCRIPTS) await loadScript(src);
+} catch (e) { document.getElementById('tLoad').textContent = 'Não foi possível carregar o jogo. Verifique a conexão.'; console.error(e); }
 </script>
 </body>
 </html>

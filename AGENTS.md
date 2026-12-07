@@ -5,9 +5,12 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 ## Regras
 
 - Os arquivos das pastas são scripts clássicos, não módulos: o jogo precisa abrir por dois cliques em `file://`, onde módulos locais são bloqueados. Todos compartilham o escopo global do script (`const`, `let` e `function` do topo são vistos por todas as pastas).
-- `index.html` tem um import map (three, postprocessing 6.39.6, n8ao 2.1.1) e um único módulo inline, que importa as bibliotecas, expõe `THREE` e `LIBS` (`Sky`, `CSM`, `PP`, `N8AOPostPass`) como globais e carrega os scripts clássicos na ordem da lista `SCRIPTS`. Módulos locais não funcionam em `file://`; este inline e os do CDN funcionam.
+- `index.html` tem um import map (three, postprocessing 6.39.6, n8ao 2.1.1) e um único módulo inline, que importa as bibliotecas, expõe `THREE` e `LIBS` (`Sky`, `SunLight`, `PP`, `N8AOPostPass`) como globais e carrega os scripts clássicos na ordem da lista `SCRIPTS`. Módulos locais não funcionam em `file://`; este inline e os do CDN funcionam.
 - **A ordem da lista `SCRIPTS` em `index.html` é a ordem de execução.** O que roda na carga só pode usar o que veio antes; funções chamadas depois da carga podem usar qualquer arquivo. Ao criar um arquivo, inclua o arquivo na posição certa da lista.
 - Cada pasta tem o seu CSS: `<pasta>/<pasta>.css` (base) e, quando existe, `<pasta>/<pasta>-tema.css` (tema "cockpit de rali"). Todos os `.css` base são ligados antes de todos os `-tema.css`, porque o tema sobrescreve o base; mantenha essa ordem ao adicionar regras.
+- Cores são escritas em sRGB: `Color.setRGB`/`setHSL` com `THREE.SRGBColorSpace` e texturas de canvas por `canvasTex` (`nucleo/util.js`). Só mapas de normais ficam fora (dados, não cor).
+- A névoa é aplicada no trecho `tonemapping_fragment` (o `fog_fragment` do three.js é vazio, em `render/cena.js`): um shader próprio com névoa precisa incluir `#include <tonemapping_fragment>`.
+- Materiais com sombra usam `MeshStandardMaterial`; o sol é um `SunLight` (`sun` em `render/graficos.js`) e não exige configuração por material.
 - Cada arquivo começa com `'use strict';`.
 - Para testar: abra `index.html` por dois cliques e rode `npm start`; os dois caminhos precisam funcionar, sem erros no console, nos 5 mapas.
 
