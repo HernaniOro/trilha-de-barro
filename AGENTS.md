@@ -1,0 +1,40 @@
+# Trilha de Barro 2: guia para quem mexe no código
+
+Jogo 3D de off-road no navegador (three.js r128 por CDN), sem etapa de build. `index.html` só tem a página e a ordem de carga; o código mora em 16 pastas, uma por feature. `server.js` (servidor HTTP + WebSocket da rede local) fica na raiz.
+
+## Regras
+
+- Os arquivos são scripts clássicos (`<script src>`), não módulos: o jogo precisa abrir por dois cliques em `file://`, onde módulos locais são bloqueados. Todos compartilham o escopo global do script (`const`, `let` e `function` do topo são vistos por todas as pastas).
+- **A ordem das tags `<script>` em `index.html` é a ordem de execução.** O que roda na carga só pode usar o que veio antes; funções chamadas depois da carga podem usar qualquer arquivo. Ao criar um arquivo, inclua a tag na posição certa.
+- Cada pasta tem o seu CSS: `<pasta>/<pasta>.css` (base) e, quando existe, `<pasta>/<pasta>-tema.css` (tema "cockpit de rali"). Todos os `.css` base são ligados antes de todos os `-tema.css`, porque o tema sobrescreve o base; mantenha essa ordem ao adicionar regras.
+- Cada arquivo começa com `'use strict';`.
+- Para testar: abra `index.html` por dois cliques e rode `npm start`; os dois caminhos precisam funcionar, sem erros no console, nos 5 mapas.
+
+## Mapa de pastas
+
+| Pasta | O que é dono | Principais funções e dados |
+|---|---|---|
+| `nucleo/` | Utilidades, loop principal, entrada, telas e partida do jogo. CSS: variáveis, tela de título, botões, cartões compartilhados | `$`, `clamp`, `lerp`, `hash`, `fbm`, `rand`, `frame`, teclado e toque (`keyMap`), `inicio.js` |
+| `render/` | Renderizador three.js, cena, céu, luzes, hora do dia, pós-processamento, janela e opções gráficas | `renderer`, `scene`, `camera`, `GFX`, `TOD`, `renderFrame`, `applyTime`, `windify`, `onResize` |
+| `mapas/` | Grade do mundo, definições dos 5 mapas, relevo, estrada, escadas, rampas, escolha do mapa. CSS: botões de escolha de mapa | `MAPDEFS`, `sample`, `gridH`, `surfColor`, `buildWorld`, `buildTerrain`, `buildRoad` |
+| `barro/` | Textura do solo e do barro | `makeGroundTex` (ponto de partida da reforma do barro) |
+| `vegetacao/` | Árvores, capim, moitas, cercas e porteira | `buildScenery` (preenche `trees[]`, usado pelo guincho e pelas colisões) |
+| `veiculos/` | Modelos 3D, rodas e pneus, os 18 veículos de fábrica e a troca de veículo | `makeWheel`, `makeVehicle`, `carBody`, `hillBike`, `cageBody`, `SPECS`, `applySpec`, `switchVehicle` |
+| `fisica/` | Estado do carro e o passo de física | `car`, `keys`, `physStep`, `resetCar`, constantes `G` e `KBS` |
+| `guincho/` | Guincho em árvores e em outros jogadores, colisão com árvores e jogadores. CSS: barra de tensão | `winch`, `findTarget`, `toggleWinch`, `winchPhys`, `treeCollide`, `playerCollide`, `updateWinch` |
+| `efeitos/` | Partículas (poeira, lama, respingos) e marcas de pneu | `emit`, `updateParticles`, `addMark` |
+| `audio/` | Motor, respingos e cliques | `initAudio`, `updateAudio`, `splashSound`, `clickSound` |
+| `camera/` | Câmera de corrida e câmera dos menus | `updateCamera`, `menuCam`, `camMode` |
+| `hud/` | Velocímetro, volta, minimapa, superfície, controles de toque. CSS: todo o HUD | `lap`, `buildMap`, `drawMap`, `loadBest` |
+| `garagem/` | Tela da garagem: escolha do veículo, estatísticas, navegação entre telas. CSS: garagem | `renderGarage`, `selectVehicle`, `showScreen`, `openGarage`, `startRace` |
+| `oficina/` | Modificações do veículo (15 categorias), estatísticas e a tela da oficina. CSS: oficina | `MODS`, `effSpec`, `statsOf`, `addParts`, `addKit`, `rebuildVehicle`, `renderShop` |
+| `bancada/` | Bancada de montagem: catálogo de peças, edição, modelos prontos, conversão em veículo jogável. CSS: bancada | `PARTS`, `partMesh`, `BUILD`, `buildSpec`, `addPart`, `renderBuild`, `loadTemplate` |
+| `multijogador/` | Cliente WebSocket, jogadores remotos, mapa sincronizado. CSS: campo de nome e lista de jogadores | `MP`, `mpConnect`, `mpHandle`, `mpUpdate`, `mpApplyMap` |
+
+## Ordem de carga
+
+`nucleo/util` → `mapas/mundo` → `render/cena` e `render/graficos` → `barro/textura` → `mapas/terreno` → `vegetacao/cenario` → `fisica/constantes` → `veiculos/*` → `oficina/oficina` → `guincho/estado` → `fisica/*` → `guincho/guincho` → `audio/clique` → `efeitos/*` → `audio/audio` → `hud/volta-mapa` → `camera` → `multijogador` → `bancada/pecas` e `bancada/montagem` → `nucleo/loop` e `nucleo/entrada` → telas e ligações (`mapas/escolha`, `veiculos/troca`, `render/janela`, `render/opcoes`, `garagem`, `oficina/tela`, `bancada/tela`, `garagem/telas`) → `nucleo/inicio`. A lista exata está no fim de `index.html`.
+
+## Dados salvos no navegador
+
+`localStorage`: `trilha-barro-gfx` (gráficos), `trilha-barro-mods` (oficina), recordes, projetos da bancada.

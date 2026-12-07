@@ -1,0 +1,3 @@
+/* Tema "cockpit de rali": sobrescreve o estilo base de todas as pastas. */
+#winchT b{color:var(--placa)}
+.tbar i{background:var(--placa)}

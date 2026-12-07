@@ -1,0 +1,34 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+#shop{pointer-events:none;background:linear-gradient(90deg,rgba(26,17,11,.88) 0,rgba(26,17,11,.62) 420px,rgba(26,17,11,0) 660px)}
+#shop>*{pointer-events:auto}
+#sPanel{position:absolute;left:0;top:0;bottom:0;width:420px;box-sizing:border-box;padding:26px 28px;display:flex;flex-direction:column;gap:14px}
+#sPanel .kicker{margin:0}
+#sName{color:var(--placa);font-weight:600}
+#sCats{display:flex;flex-wrap:wrap;gap:6px}
+.cat{background:rgba(30,19,12,.62);color:var(--poeira);border:1px solid var(--plate-line);border-radius:999px;padding:7px 12px;font:600 14px Saira,sans-serif;cursor:pointer}
+.cat[aria-selected="true"]{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+#sOpts{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+#sOpts:has(.paint){display:grid;grid-template-columns:1fr 1fr;align-content:start}
+.opt{text-align:left;background:rgba(30,19,12,.72);color:var(--poeira);border:2px solid var(--plate-line);border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit;display:grid;grid-template-columns:auto 1fr;column-gap:10px}
+.opt>*{grid-column:1/-1}
+.opt .sw{grid-column:1;grid-row:1;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);align-self:center}
+.opt .sw+b{grid-column:2;grid-row:1}
+.opt b{font:800 22px/1.1 "Saira Condensed",sans-serif}
+.opt span{font-size:14px;line-height:1.35;opacity:.82;margin-top:2px}
+.opt em{font-style:normal;font-size:13px;font-weight:600;margin-top:6px;opacity:.9}
+.opt[aria-checked="true"]{border-color:var(--placa);background:rgba(58,38,20,.9)}
+.opt:focus-visible,.cat:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+#sCard{right:24px;bottom:24px;width:330px;padding:14px 18px 4px;box-sizing:border-box}
+#sCard .kicker{margin-bottom:12px}
+.legend{display:flex;align-items:center;gap:6px;font-weight:400}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+#sCard .nums{margin:14px 0 10px}
+@media (max-width:760px){
+  #shop{background:linear-gradient(0deg,rgba(26,17,11,.92) 0,rgba(26,17,11,.8) 52vh,rgba(26,17,11,0) 70vh)}
+  #sPanel{top:auto;right:0;width:auto;height:56vh;padding:12px 16px 16px;gap:10px}
+  .opt span{display:none}
+  #sCard{top:10px;left:10px;right:10px;bottom:auto;width:auto;padding:8px 12px 2px;font-size:12px}
+  #sCard .stats{gap:4px 10px}
+  #sCard .kicker{margin-bottom:6px}
+  #sCard .nums{margin:6px 0}
+}

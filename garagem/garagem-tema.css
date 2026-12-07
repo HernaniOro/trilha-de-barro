@@ -1,0 +1,12 @@
+/* Tema "cockpit de rali": sobrescreve o estilo base de todas as pastas. */
+#garage{background:linear-gradient(90deg,rgba(9,10,12,.9) 0,rgba(9,10,12,.6) 390px,rgba(9,10,12,0) 640px)}
+#gName{color:var(--poeira);font-size:62px;line-height:.9}
+#gName::after{content:"";display:block;width:56px;height:4px;background:var(--placa);margin-top:10px}
+.arrow{border-radius:2px;background:rgba(13,15,18,.7);border:1px solid rgba(242,239,232,.25);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.arrow:hover{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+.bar{height:6px;border-radius:0;background:repeating-linear-gradient(90deg,rgba(242,239,232,.14) 0 calc(20% - 2px),transparent calc(20% - 2px) 20%)}
+.bar .fill{background:var(--poeira)}
+.bar .up,.legend .up{background:var(--ok)}
+em.pos{color:var(--ok)}
+@media (max-width:760px){#gName{font-size:42px}}

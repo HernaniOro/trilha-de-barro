@@ -1,0 +1,15 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+.mponly{display:none}
+body.mp .mponly{display:block}
+#mpName{font:600 17px Saira,sans-serif;background:rgba(30,19,12,.72);color:var(--poeira);border:2px solid var(--plate-line);
+  border-radius:10px;padding:9px 12px;width:220px;margin:2px 0 14px}
+#mpName:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+#mpInfo{margin:10px 0 0}
+#mpInfo.ok{color:#9fd47a}#mpInfo.warn{color:#f08a62}
+#mpList{left:16px;top:172px;padding:8px 12px;min-width:170px;display:none;font-size:14px}
+.mprow{display:flex;gap:8px;align-items:baseline;padding:2px 0}
+.mprow b{font:800 13px "Saira Condensed",sans-serif;opacity:.7;width:12px}
+.mprow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mprow em{font-style:normal;font-size:12px;opacity:.75}
+.mprow.me span{color:var(--placa);font-weight:600}
+body.touch #mpList{top:auto;bottom:96px;left:16px;font-size:13px;min-width:130px}

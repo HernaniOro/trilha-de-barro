@@ -2,7 +2,7 @@
 
 Jogo 3D de off-road que roda direto no navegador. Terra roxa, barro fundo, poças, morros de desafio e uma bancada para montar o seu veículo peça por peça.
 
-Feito com [three.js](https://threejs.org/) (r128, carregado por CDN) em um único arquivo HTML, sem etapa de build. O servidor de rede local é Node.js puro, sem dependências.
+Feito com [three.js](https://threejs.org/) (r128, carregado por CDN) sem etapa de build, com o código dividido em uma pasta por feature. O servidor de rede local é Node.js puro, sem dependências.
 
 ## Como jogar
 
@@ -49,10 +49,29 @@ Para outra porta: `node server.js 8080`.
 ## Estrutura
 
 ```
-index.html     o jogo inteiro (HTML, CSS e JavaScript)
-server.js      servidor HTTP + WebSocket para jogar em rede local
-package.json   atalho "npm start"
+index.html       a página e a ordem de carga dos scripts e estilos
+nucleo/          utilidades, loop, entrada, partida do jogo
+render/          renderizador, cena, luzes, hora do dia, pós-processamento
+mapas/           mundo, relevo, estrada, os 5 mapas
+barro/           textura do solo e do barro
+vegetacao/       árvores, capim, cercas
+veiculos/        modelos e os 18 veículos de fábrica
+fisica/          estado do carro e passo de física
+guincho/         guincho e colisões
+efeitos/         partículas e marcas de pneu
+audio/           motor e sons
+camera/          câmera de corrida e dos menus
+hud/             velocímetro, volta, minimapa, toque
+garagem/         tela da garagem
+oficina/         modificações do veículo
+bancada/         bancada de montagem
+multijogador/    cliente da rede local
+server.js        servidor HTTP + WebSocket para jogar em rede local
+package.json     atalho "npm start"
+AGENTS.md        o que cada pasta faz e as regras de organização
 ```
+
+Cada pasta tem seus scripts (JavaScript clássico, sem módulos, para abrir por dois cliques) e o seu CSS. `AGENTS.md` detalha o que cada pasta contém.
 
 Recordes, peças da oficina, projetos da bancada e preferências ficam salvos no `localStorage` do navegador de cada jogador.
 

@@ -1,0 +1,9 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+#picks,#mpicks{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.ph{margin:0 0 6px;font:600 13px Saira,sans-serif;opacity:.8}
+.pick{flex:1 1 140px;text-align:left;background:rgba(30,19,12,.72);color:var(--poeira);border:2px solid var(--plate-line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit}
+.pick b{display:block;font:800 24px/1.1 "Saira Condensed",sans-serif}
+.pick span{display:block;font-size:14px;line-height:1.35;opacity:.8;margin-top:2px}
+.pick[aria-checked="true"]{border-color:var(--placa);background:rgba(58,38,20,.85)}
+.pick:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+#vehT{font-weight:600;opacity:1;margin-top:2px}
