@@ -1,0 +1,56 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+.hud{opacity:0;transition:opacity .4s}
+body.playing .hud{opacity:1}
+#gauge{left:16px;bottom:16px;padding:10px 16px 14px;width:190px}
+#gauge .row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+#spd{font:800 68px/.9 "Saira Condensed","Arial Narrow",sans-serif;color:var(--placa);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#unit{font:600 14px/1 Saira,sans-serif;opacity:.75;margin-bottom:8px}
+#gear{font:800 30px/1 "Saira Condensed",sans-serif;width:42px;height:42px;display:grid;place-items:center;
+  border:2px solid var(--poeira);border-radius:8px;margin-bottom:4px}
+#rpm{height:7px;border-radius:4px;background:rgba(239,227,204,.14);margin-top:10px;overflow:hidden}
+#rpm i{display:block;height:100%;width:10%;background:linear-gradient(90deg,var(--poeira) 0%,var(--placa) 72%,#e0552b 88%)}
+#lap{left:16px;top:16px;padding:10px 16px;min-width:170px}
+#lap .t{font:800 34px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#lap .s{font-size:13px;opacity:.78;margin-top:4px;line-height:1.35}
+#prog{height:4px;border-radius:2px;background:rgba(239,227,204,.14);margin-top:8px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--placa)}
+#mapBox{right:16px;top:16px;padding:6px;line-height:0}
+#map{width:150px;height:150px}
+#surf{left:50%;bottom:18px;transform:translateX(-50%);padding:8px 16px 8px 12px;display:flex;align-items:center;gap:10px;
+  font:600 16px/1 Saira,sans-serif;white-space:nowrap}
+#surf b{width:14px;height:14px;border-radius:50%;background:var(--terra);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+#keys{right:16px;bottom:16px;padding:10px 14px;font-size:13px;display:grid;grid-template-columns:auto auto;gap:5px 12px;align-items:center}
+kbd{font:600 12px/1 Saira,sans-serif;background:rgba(239,227,204,.14);border:1px solid var(--plate-line);border-radius:5px;padding:4px 6px;justify-self:end}
+#toast{left:50%;top:22%;transform:translateX(-50%);padding:12px 20px;font:600 18px Saira,sans-serif;display:none}
+#toast.on{display:block}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(59,36,23,.55));opacity:0;transition:opacity .25s}
+#flash.on{opacity:1}
+
+#menuBtn{right:16px;top:186px;padding:7px 10px;color:var(--poeira);font:600 13px Saira,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
+/* Controles de toque */
+#touch{display:none}
+body.touch.playing #touch{display:block}
+body.touch #keys{display:none}
+.tb{position:fixed;width:74px;height:74px;border-radius:50%;background:rgba(30,19,12,.55);border:2px solid rgba(239,227,204,.35);
+  color:var(--poeira);font:800 18px/1 "Saira Condensed",sans-serif;display:grid;place-items:center;touch-action:none}
+.tb.on{background:rgba(242,185,40,.55)}
+#tL{left:16px;bottom:150px}#tR{left:102px;bottom:150px}
+#tG{right:16px;bottom:150px;width:84px;height:110px;border-radius:18px}
+#tB{right:112px;bottom:150px;width:74px;height:84px;border-radius:18px}
+#tH{right:112px;bottom:246px;width:74px;height:48px;border-radius:14px;font-size:15px}
+#tC{right:16px;top:180px;width:52px;height:52px;font-size:14px}
+#tX{right:76px;top:180px;width:52px;height:52px;font-size:14px}
+#tV{right:136px;top:180px;width:52px;height:52px;font-size:13px}
+.wb{display:none!important}
+body.has-winch .wb{display:grid!important}
+#tW{right:16px;bottom:272px;width:84px;height:48px;border-radius:14px;font-size:15px}
+#tP{right:16px;bottom:330px;width:84px;height:56px;border-radius:14px;font-size:15px}
+body.touch #gauge{bottom:auto;top:84px;left:16px;transform:scale(.8);transform-origin:top left}
+body.touch #surf{bottom:auto;top:16px}
+body.touch #mapBox{display:none}
+@media (max-width:640px){#lap{padding:8px 12px;min-width:0}#lap .t{font-size:26px}#map{width:110px;height:110px}#keys{display:none}}
+@media (prefers-reduced-motion:reduce){.hud,#flash{transition:none}}
+@media (max-width:760px){
+  #menuBtn{top:auto;bottom:16px;right:auto;left:50%;transform:translateX(-50%)}
+  body.touch #menuBtn{top:16px;bottom:auto;left:auto;right:16px;transform:none}
+}

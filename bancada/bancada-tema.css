@@ -1,0 +1,8 @@
+/* Tema "cockpit de rali": sobrescreve o estilo base de todas as pastas. */
+#build{background:linear-gradient(90deg,rgba(9,10,12,.9) 0,rgba(9,10,12,.55) 390px,rgba(9,10,12,0) 560px)}
+.chk{border-radius:2px}
+.chk.ok{color:var(--ok)}
+.tool{border-radius:2px;background:rgba(242,239,232,.06)}
+.tool[aria-pressed="true"]{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+#bName{color:var(--poeira);border-bottom-color:var(--placa)}
+.bsel b{color:var(--placa)}

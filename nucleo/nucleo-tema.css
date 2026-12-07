@@ -1,0 +1,40 @@
+/* Tema "cockpit de rali": sobrescreve o estilo base de todas as pastas. */
+:root{--placa:#ff6a1a;--poeira:#f2efe8;--plate:rgba(13,15,18,.84);--plate-line:rgba(242,239,232,.14);--ink:#0f1113;--terra:#b5582a;--ok:#b9f23c;--bg:#8ea3b0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--plate:rgba(10,12,14,.88)}}
+:root[data-theme="dark"]{--plate:rgba(10,12,14,.88)}
+html,body{font-family:Saira,"Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.005em}
+.plate{border-radius:2px;background:var(--plate);border:1px solid var(--plate-line);
+  -webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.kicker{text-transform:none;letter-spacing:.06em;font-size:12px;color:rgba(242,239,232,.62)}
+.ph{letter-spacing:.06em;font-size:12px;color:rgba(242,239,232,.6)}
+
+/* botões */
+.btn{border-radius:2px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));font-weight:800;letter-spacing:.01em}
+.btn.primary{background:var(--placa);color:var(--ink)}
+.btn.primary:hover{background:#ff8440}
+.btn.ghost{border:1px solid rgba(242,239,232,.28);background:rgba(242,239,232,.04)}
+.btn.ghost:hover{border-color:var(--placa);color:#fff}
+
+/* tela de título */
+#title{place-items:center start;padding-left:max(24px,6vw);background:linear-gradient(90deg,rgba(9,10,12,.9) 0,rgba(9,10,12,.62) 42%,rgba(9,10,12,0) 72%)}
+#card{max-width:560px}
+#sign{background:none;border:0;outline:0;transform:none;box-shadow:none;padding:0;color:var(--poeira)}
+#sign h1{font:800 clamp(64px,10.5vw,138px)/.84 "Big Shoulders Stencil Display","Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.005em;color:var(--poeira);text-shadow:0 6px 30px rgba(0,0,0,.45)}
+#sign h1 .v2{color:var(--placa)}
+#sign p{display:inline-block;margin:16px 0 0;padding:5px 12px;background:var(--placa);color:var(--ink);font:800 15px/1.1 "Saira Condensed",sans-serif;letter-spacing:.04em;
+  clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#lead{font-size:17px;line-height:1.55;color:rgba(242,239,232,.86);margin:22px 0 18px;text-shadow:none}
+#gfxOpts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0 0 20px}
+#gfxOpts .ph{margin:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.segb{background:rgba(242,239,232,.06);color:var(--poeira);border:1px solid rgba(242,239,232,.2);border-radius:2px;padding:7px 12px;font:600 14px Saira,sans-serif;cursor:pointer}
+.segb[aria-checked="true"]{background:var(--poeira);color:var(--ink);border-color:var(--poeira)}
+.segb:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+#gSeg{margin:0 0 14px}
+.pick,.opt,.bp{border-radius:2px;background:rgba(242,239,232,.05);border:1px solid rgba(242,239,232,.14)}
+.pick:hover,.opt:hover,.bp:hover{border-color:rgba(255,106,26,.6)}
+.pick[aria-checked="true"],.opt[aria-checked="true"],.bp.arm{border-color:var(--placa);background:rgba(255,106,26,.12);box-shadow:inset 3px 0 0 var(--placa)}
+.cat,.dot{border-radius:2px;background:rgba(242,239,232,.06);border:1px solid rgba(242,239,232,.16)}
+.cat[aria-selected="true"],.dot[aria-selected="true"]{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+@media (max-width:760px){#title{place-items:end center;padding:24px}}

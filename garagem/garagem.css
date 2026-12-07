@@ -1,0 +1,44 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+#garage{pointer-events:none;background:linear-gradient(90deg,rgba(26,17,11,.86) 0,rgba(26,17,11,.6) 390px,rgba(26,17,11,0) 640px)}
+#garage>*{pointer-events:auto}
+#gPanel{position:absolute;left:0;top:0;bottom:0;width:390px;box-sizing:border-box;padding:36px 32px;display:flex;flex-direction:column;justify-content:center;overflow:auto}
+#gName{margin:0 0 10px;font:800 58px/.92 "Saira Condensed","Arial Narrow",sans-serif;color:var(--placa);letter-spacing:-.01em}
+#gDesc{margin:0 0 18px;font-size:16px;line-height:1.45;min-height:4.4em}
+#gStats{margin:0 0 12px}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:center}
+.stats dt{font-size:14px;opacity:.85}
+.bar{position:relative;margin:0;height:8px;border-radius:3px;background:rgba(239,227,204,.16);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.bar .fill{background:var(--poeira)}
+.bar .up,.legend .up{background:#8fc46a}
+.bar .down,.legend .down{background:#e0552b}
+.nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:0 0 20px}
+.nums b{font-weight:600}
+em.pos,em.neg{font-style:normal;font-weight:600;font-size:13px}
+em.pos{color:#9fd47a} em.neg{color:#f08a62}
+#gStats dt{font-size:14px;opacity:.85}
+#gStats dd{margin:0;display:flex;gap:4px}
+.pip{flex:1;height:8px;border-radius:2px;background:rgba(239,227,204,.16)}
+.pip.on{background:var(--poeira)}
+.swap{animation:swap .35s cubic-bezier(.2,.7,.3,1)}
+@keyframes swap{from{opacity:0;transform:translateX(var(--dx,28px))}to{opacity:1;transform:none}}
+#gHint{margin:14px 0 0}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:66px;height:66px;border-radius:50%;background:rgba(30,19,12,.62);
+  border:2px solid rgba(239,227,204,.35);color:var(--poeira);font:600 46px/1 Saira,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 0 6px}
+.arrow:hover{background:rgba(58,38,20,.85);border-color:var(--placa)}
+#gPrev{left:420px}#gNext{right:28px}
+#gDots{position:absolute;left:390px;right:0;bottom:26px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 16px}
+.dot{background:rgba(30,19,12,.62);color:var(--poeira);font:600 14px Saira,sans-serif;border-radius:999px;padding:7px 13px;cursor:pointer;border:1px solid var(--plate-line)}
+.dot[aria-selected="true"]{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+@media (max-width:760px){
+  #garage{background:linear-gradient(0deg,rgba(26,17,11,.9) 0,rgba(26,17,11,.75) 52vh,rgba(26,17,11,0) 70vh)}
+  #gPanel{top:auto;right:0;width:auto;max-height:56vh;padding:14px 18px 18px;justify-content:flex-start}
+  #gName{font-size:40px}
+  #gDesc{font-size:15px;min-height:0}
+  #gStats{margin-bottom:14px}
+  #gHint{display:none}
+  .arrow{top:22vh;width:52px;height:52px;font-size:38px}
+  #gPrev{left:12px}#gNext{right:12px}
+  #gDots{left:0;bottom:auto;top:calc(44vh - 26px)}
+  .dot{font-size:0;padding:0;width:11px;height:11px}
+}

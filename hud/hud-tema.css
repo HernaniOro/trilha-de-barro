@@ -1,0 +1,27 @@
+/* Tema "cockpit de rali": sobrescreve o estilo base de todas as pastas. */
+/* HUD: velocímetro redondo com anel de rotação */
+#gauge{width:212px;height:212px;padding:0;box-sizing:border-box;border-radius:50%;clip-path:none;display:grid;place-items:center;border:0;
+  background:radial-gradient(circle closest-side,rgba(11,13,15,.9) 0 79%,rgba(242,239,232,.5) 79.5% 80.5%,transparent 81%),
+             conic-gradient(from 225deg,var(--placa) 0 calc(var(--rpm,.12) * 270deg),rgba(242,239,232,.14) 0 270deg,transparent 0);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#gauge .row{flex-direction:column;align-items:center;gap:2px;justify-content:center}
+#gauge .row>div{text-align:center}
+#spd{font:800 78px/.85 "Saira Condensed",sans-serif;color:var(--poeira)}
+#unit{margin:2px 0 0;letter-spacing:.08em;opacity:.6}
+#gear{width:auto;height:auto;border:0;border-radius:0;padding:3px 12px;margin-top:6px;background:var(--placa);color:var(--ink);font:800 22px/1 "Saira Condensed",sans-serif;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#rpm{display:none}
+#mapBox{border-radius:50%;padding:0;clip-path:none;overflow:hidden;border:2px solid rgba(242,239,232,.2)}
+#map{border-radius:50%;display:block}
+#lap .t{font-family:"Saira Condensed",sans-serif;font-size:40px}
+#prog{height:3px;border-radius:0}
+#prog i{background:var(--placa)}
+#surf{border-radius:2px}
+#surf b{border-radius:1px;transform:rotate(45deg);width:11px;height:11px}
+#menuBtn{border-radius:2px}
+kbd{border-radius:2px;background:rgba(242,239,232,.1)}
+.tb{border-radius:10px;background:rgba(13,15,18,.6);border-color:rgba(242,239,232,.3)}
+.tb.on{background:rgba(255,106,26,.6)}
+#toast{border-left:4px solid var(--placa)}
+body.touch #gauge{transform:scale(.62);transform-origin:top left}
+@media (max-width:760px){#gauge{transform:scale(.72);transform-origin:bottom left}}

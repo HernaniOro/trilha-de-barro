@@ -1,0 +1,46 @@
+/* Estilo base da pasta. Carregado antes de todos os arquivos -tema.css. */
+#build{pointer-events:none;background:linear-gradient(90deg,rgba(26,17,11,.9) 0,rgba(26,17,11,.55) 390px,rgba(26,17,11,0) 560px)}
+#build>*{pointer-events:auto}
+#bPanel{position:absolute;left:0;top:0;bottom:0;width:390px;box-sizing:border-box;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+#bPanel .kicker{margin:0}
+#bName{font:800 26px/1.1 "Saira Condensed",sans-serif;color:var(--placa);background:transparent;border:0;border-bottom:2px solid var(--plate-line);padding:2px 0 4px;width:100%}
+#bName:focus-visible{outline:none;border-bottom-color:var(--placa)}
+#bTabs{display:flex;flex-wrap:wrap;gap:5px}
+#bCat{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;padding:2px}
+.bp{position:relative;background:rgba(30,19,12,.72);color:var(--poeira);border:2px solid var(--plate-line);border-radius:10px;padding:8px 10px 8px 34px;cursor:pointer;font:inherit;text-align:left;min-height:52px}
+.bp .glyph{position:absolute;left:10px;top:12px;width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.bp b{display:block;font:800 16px/1.1 "Saira Condensed",sans-serif}
+.bp em{font-style:normal;font-size:12px;opacity:.72}
+.bp.arm{border-color:var(--placa);background:rgba(58,38,20,.92)}
+.bp.tpl{grid-column:1/-1}
+.bp.tpl em{display:block;margin-top:2px}
+.bp:focus-visible,.tool:focus-visible,.swc:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+.bsel{background:rgba(30,19,12,.6);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;min-height:44px}
+.bsel b{display:block;font:800 18px/1.2 "Saira Condensed",sans-serif;color:var(--placa)}
+.bsel span{display:block}
+.bsel .dim{margin-top:4px;font-size:12px;opacity:.7}
+.bact{justify-content:space-between}
+#bSide{right:16px;top:16px;width:300px;box-sizing:border-box;padding:12px 16px;max-height:calc(100vh - 110px);overflow:auto}
+#bSide .kicker{margin-bottom:10px}
+#bSide .nums{margin:12px 0 8px;font-size:13px}
+#bColors{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.swc{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.swc[aria-pressed="true"]{border-color:var(--placa);box-shadow:0 0 0 2px rgba(242,185,40,.4)}
+#bList{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.chk{padding:3px 8px;border-radius:6px;background:rgba(239,227,204,.08)}
+.chk.ok{color:#9fd47a}.chk.no{color:#f08a62}
+#bTools{left:410px;right:332px;bottom:16px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center}
+.tool{background:rgba(239,227,204,.08);color:var(--poeira);border:1px solid var(--plate-line);border-radius:8px;padding:7px 11px;font:600 14px Saira,sans-serif;cursor:pointer;min-width:36px}
+.tool:hover{border-color:var(--placa)}
+.tool:disabled{opacity:.4;cursor:default}
+.tool[aria-pressed="true"]{background:var(--placa);color:var(--ink);border-color:var(--placa)}
+#bTools .sep{width:1px;align-self:stretch;background:var(--plate-line);margin:0 4px}
+@media (max-width:900px){#bSide{width:250px}#bTools{right:282px}}
+@media (max-width:760px){
+  #build{background:linear-gradient(0deg,rgba(26,17,11,.92) 0,rgba(26,17,11,.8) 52vh,rgba(26,17,11,0) 70vh)}
+  #bPanel{top:auto;right:0;width:auto;height:52vh;padding:10px 14px 12px;gap:8px}
+  #bSide{top:8px;left:8px;right:8px;width:auto;max-height:26vh;padding:8px 12px;font-size:12px}
+  #bSide .stats{display:none}
+  #bTools{left:8px;right:8px;bottom:auto;top:calc(48vh - 60px)}
+  .tool{padding:6px 8px;font-size:13px}
+}
