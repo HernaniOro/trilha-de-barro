@@ -22,6 +22,15 @@ const TQ_PEAKP = (() => { let m = 0; for (let r = 0; r <= 1.1; r += .005) m = Ma
 // turbo grande demora a soprar (low < 1) e turbo pequeno sopra cedo (low > 1): mexe só abaixo de meia rotação
 const tqLow = (r, low) => r < .5 ? 1 + (low - 1) * (1 - r / .5) : 1;
 
+// Agrupa rodas em eixos: as que estão a menos de 0,7 m ao longo do veículo (zOf) caem no mesmo eixo, da frente para trás.
+function groupAxles(wheels, zOf) {
+  const ax = [];
+  for (const w of wheels.slice().sort((a, b) => zOf(b) - zOf(a))) {
+    const a = ax.find(e => Math.abs(e.z - zOf(w)) < .7);
+    if (a) { a.w.push(w); a.z = (a.z * (a.w.length - 1) + zOf(w)) / a.w.length; } else ax.push({ z: zOf(w), w: [w] });
+  }
+  return ax;
+}
 const wheelRadOf = (e, i) => e.wheelInfo ? e.wheelInfo[i].rad : (e.radRear && i >= 2) ? e.radRear : e.rad;
 const wheelFrontOf = (e, i) => e.wheelInfo ? e.wheelInfo[i].front : i < 2;
 const RIM_MASS = { iron: 1, alloy: .85, sport: .8, chrome: 1.1, beadlock: 1.05, tractor: 1.2 };
@@ -51,10 +60,10 @@ function ptOf(e) {
     return .85 * m * r * r * (bike ? .5 : 1);
   });
   return {
-    rpmMax, idle, wRed, wIdle: idle * Math.PI / 30, Tpk, low, eta, gears, wheelI, rad,
+    rpmMax, idle, wRed, wIdle: idle * Math.PI / 30, Tpk, low, eta, gears, wheelI, rDrive,
     lowMul: bike ? 1 : 2.4, shiftT: bike ? .12 : .2,
     J: .06 + .0022 * Tpk,
     // diferencial central e de cada eixo: lock 0 é aberto, 1 é travado, no meio é autoblocante
-    centerLock: e.diffCenter ?? .75, axleLock: e.diffAxle ?? (bike ? 1 : .6)
+    centerLock: e.diffCenter ?? .75, axleLock: bike ? 1 : .6
   };
 }

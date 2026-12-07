@@ -18,7 +18,6 @@ try {
   // B fica parado; A é posto a 12 m dele, de frente
   const pb = await b.eval(`({x: car.pos.x, y: car.pos.y, z: car.pos.z})`);
   await a.eval(`car.pos.set(${pb.x}, ${pb.y}, ${pb.z - 12}); car.vel.set(0,0,0); car.q.set(0,0,0,1); 0`);
-  await b.eval(`for (let k=0;k<1;k++) 0`);
   let vis = false;
   for (let t = 0; t < 40 && !vis; t++) { await bomba(5); vis = await a.eval(`[...MP.players.values()].some(p => p.v.group.visible)`); }
   let visB = false; for (let t = 0; t < 40 && !visB; t++) { await bomba(5); visB = await b.eval(`[...MP.players.values()].some(p => p.v.group.visible)`); }

@@ -88,12 +88,7 @@ function buildCheck() {
   return good;
 }
 function wheelAxles(wheels) {
-  const ws = wheels.slice().sort((a, b) => b.z - a.z), ax = [];
-  for (const w of ws) {
-    const a = ax.find(e => Math.abs(e.z - w.z) < .7);
-    if (a) { a.w.push(w); a.z = (a.z * (a.w.length - 1) + w.z) / a.w.length; }
-    else ax.push({ z: w.z, w: [w] });
-  }
+  const ax = groupAxles(wheels, w => w.z);
   for (const a of ax) a.w.sort((p1, p2) => p2.x - p1.x);
   return ax;
 }

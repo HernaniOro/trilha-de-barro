@@ -9,11 +9,51 @@ await p.eval(readFileSync(new URL('./piloto.js', import.meta.url), 'utf8'));
 let falhas = 0;
 const confere = (nome, ok, dado) => { console.log(ok ? 'ok  ' : 'FALHA', nome, dado === undefined ? '' : JSON.stringify(dado)); if (!ok) falhas++; };
 
-// Os 5 mapas carregam e um passo de física roda sem erro no console, para cada veículo.
+// Os 5 mapas carregam e 240 passos de cada veículo não forçam nenhum resetCar (physStep reseta quando algo vira NaN,
+// então só a contagem de resets enxerga o problema).
 for (const m of ['serra', 'vale', 'morro', 'gigante', 'atoleiro']) {
-  const r = await p.eval(`(()=>{ let nan = 0; for (let i = 0; i < SPECS.length; i++) { PILOTO.posicionar(i, '${m}', 0, 0, 0); car.eng && (keys.gas = true); for (let k = 0; k < 240; k++) physStep(1/120); if (![car.pos.x, car.pos.y, car.pos.z, car.vel.x].every(isFinite)) nan++; PILOTO.limpar(); } return nan; })()`);
-  confere('mapa ' + m + ' sem NaN em ' + await p.eval('SPECS.length') + ' veículos', r === 0, r);
+  const r = await p.eval(`(()=>{ let resets = 0; const orig = resetCar; resetCar = function () { resets++; return orig.apply(this, arguments); };
+    for (let i = 0; i < SPECS.length; i++) { PILOTO.posicionar(i, '${m}', 0, 0, 0); resets = 0; keys.gas = true; for (let k = 0; k < 240; k++) physStep(1/120); PILOTO.limpar(); if (resets) { resetCar = orig; return SPECS[i].id; } }
+    resetCar = orig; return null; })()`);
+  confere('mapa ' + m + ' sem reset em 240 passos nos ' + await p.eval('SPECS.length') + ' veículos', r === null, r);
 }
+
+// Freio, ré e rolar sem pedal no plano (revisão: faixa morta entre 0,8 e 1 m/s e conversor invertido ao soltar o acelerador).
+const pedais = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s.id === 'jipe');
+  PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0);
+  const vF = () => car.vel.dot(new V3(0, 0, 1).applyQuaternion(car.q));
+  keys.brake = true; for (let k = 0; k < 120 * 6; k++) physStep(1/120); o.re = +vF().toFixed(1);
+  keys.brake = false; keys.gas = true; for (let k = 0; k < 120 * 8; k++) physStep(1/120); o.frente = +vF().toFixed(1);
+  keys.gas = false; keys.brake = true; let tf = 0; for (; tf < 120 * 8 && vF() > .5; tf++) physStep(1/120); keys.brake = false; o.freado = +(tf / 120).toFixed(1);
+  PILOTO.posicionar(i, 'vale', 0, -1250, 0); car.vel.set(0, 0, 10); PILOTO.limpar();
+  for (let k = 0; k < 120 * 60; k++) physStep(1/120); o.rolando = +car.vel.length().toFixed(2);
+  PILOTO.posicionar(i, 'vale', 0, -1250, 0); PILOTO.limpar(); let vm = 0;
+  for (let k = 0; k < 120 * 20; k++) { physStep(1/120); vm = Math.max(vm, car.vel.length()); } o.creep = +vm.toFixed(2);
+  PILOTO.limpar(); PILOTO.planoLigar(false); return o; })()`);
+confere('S parado dá ré, W depois vai para frente e o freio de 20 m/s a zero leva menos de 4 s', pedais.re < -3 && pedais.frente > 3 && pedais.freado < 4, pedais);
+confere('sem pedal o jipe a 10 m/s para sozinho', pedais.rolando < .3, pedais.rolando);
+confere('sem pedal o jipe parado não anda sozinho', pedais.creep < .3, pedais.creep);
+
+// Reduzida e bloqueio entram sozinhos no barro devagar, saem ao ganhar velocidade, e Z e X mandam por cima.
+const auto = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s.id === 'jipe');
+  const orig = window.sample; PILOTO.posicionar(i, 'vale', 0, -1250, 0);
+  window.sample = function (x, z) { const r = orig(x, z); r.mud = 1; return r; };
+  keys.gas = true; for (let k = 0; k < 120 * 2; k++) physStep(1/120); o.lamaLow = car.eng.low; o.lamaTrava = car.eng.diffLock;
+  car.eng.lowMan = false; physStep(1/120); o.manualDesliga = car.eng.low;
+  window.sample = orig; PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0); keys.gas = true;
+  for (let k = 0; k < 120 * 25; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); } o.chaoLow = car.eng.low; o.chaoTrava = car.eng.diffLock; o.v = +car.vel.length().toFixed(0);
+  PILOTO.limpar(); PILOTO.planoLigar(false); return o; })()`);
+confere('no barro devagar entra reduzida e bloqueio', auto.lamaLow && auto.lamaTrava, auto);
+confere('Z manda por cima da reduzida automática', auto.manualDesliga === false, auto);
+confere('no chão firme e rápido saem reduzida e bloqueio', !auto.chaoLow && !auto.chaoTrava && auto.v > 20, auto);
+
+// Motos andam retas sem cair, e os caminhões de 6 rodas têm 6 contatos (plano: moto assistida, 6x6).
+const retas = await p.eval(`(()=>{ const o = {}; for (const id of ['moto', 'hill450', 'hill1000', 'd40', 'exped']) { const i = SPECS.findIndex(s => s.id === id);
+  PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0); let minUp = 1;
+  for (let k = 0; k < 120 * 40; k++) { PILOTO.dirige(0, car.pos.z + 40); keys.gas = true; physStep(1/120); minUp = Math.min(minUp, new V3(0, 1, 0).applyQuaternion(car.q).y); }
+  o[id] = { x: Math.round(car.pos.x), up: +minUp.toFixed(2), rodas: W.length, kmh: Math.round(car.vel.length() * 3.6) }; PILOTO.limpar(); PILOTO.planoLigar(false); } return o; })()`);
+for (const id in retas) confere('anda reto e em pé: ' + id, Math.abs(retas[id].x) < 40 && retas[id].up > .9 && retas[id].kmh > 40, retas[id]);
+confere('d40 e exped têm 6 contatos', retas.d40.rodas === 6 && retas.exped.rodas === 6, [retas.d40.rodas, retas.exped.rodas]);
 
 // Pneu de tamanho gigante cresce todas as rodas, a roda traseira da moto de trilha e as da bancada incluídas.
 const raios = await p.eval(`(()=>{ const o = {}; for (let i = 0; i < SPECS.length; i++) {
@@ -37,9 +77,11 @@ const dez = await p.eval(`(()=>{
   PILOTO.limpar(); PILOTO.planoLigar(false); return r; })()`);
 confere('bancada com 10 rodas anda reto', dez.gen && dez.rodas === 10 && dez.kmh > 30 && Math.abs(dez.x) < 40 && dez.ok, dez);
 
-// Recordes usam a chave nova.
-const chaves = await p.eval(`Object.keys(localStorage).filter(k => /^trilha-barro-/.test(k))`);
-confere('nenhum recorde usa a chave antiga', !chaves.some(k => /^trilha-barro-(best|cp)-/.test(k)), chaves);
+// Recordes usam a chave nova: o tempo antigo é ignorado e o novo é lido.
+const rec = await p.eval(`(()=>{ buildAll('serra'); switchVehicle(0, false);
+  localStorage.setItem('trilha-barro-best-serra-' + VS.id, '3'); loadBest(); const semNovo = best;
+  localStorage.setItem('trilha-barro-v2-best-serra-' + VS.id, '12.5'); loadBest(); return { semNovo, comNovo: best }; })()`);
+confere('recorde lê só a chave v2', rec.semNovo === null && rec.comNovo === 12.5, rec);
 
 confere('sem erros no console', p.erros.length === 0, p.erros.slice(0, 3));
 await p.fechar();

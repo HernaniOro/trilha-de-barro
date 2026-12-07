@@ -68,7 +68,7 @@ window.PILOTO = (() => {
     if (MAP.id !== 'morro') buildAll('morro');
     const x = MAP.ramps[rampa][0], z0 = MAP.rz0 - (recuo || 70);
     posicionar(i, 'morro', x, z0, 0);
-    if (baixa && car.eng && VS.pt.lowMul > 1) car.eng.low = true;
+    if (baixa && car.eng && VS.pt.lowMul > 1) car.eng.lowMan = true;
     let ymax = -1e9, zmax = -1e9;
     for (let n = 0; n < seg * 120; n++) {
       dirige(x, car.pos.z + 20); keys.gas = true;

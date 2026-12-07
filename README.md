@@ -26,8 +26,8 @@ Para outra porta: `node server.js 8080`.
 | Acelerar e frear / ré | W S ou ↑ ↓ |
 | Esterçar | A D ou ← → |
 | Freio de mão | Espaço |
-| Reduzida (câmbio baixo, só em carros) | Z |
-| Travar diferenciais | X |
+| Reduzida (só em carros; entra sozinha no barro devagar) | Z |
+| Travar diferenciais (entra sozinho no barro e ao patinar) | X |
 | Trocar câmera | C |
 | Voltar à estrada | R |
 | Trocar veículo | V |

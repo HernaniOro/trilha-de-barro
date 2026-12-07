@@ -40,20 +40,22 @@ function physStep(dt) {
     } else w.t = REST + RAD + 1;
   }
   // barra estabilizadora entre cada roda e a espelhada
-  for (const w of W) ar[W.indexOf(w)] = w.mate >= 0 && w.ground && W[w.mate].ground ? (w.comp - W[w.mate].comp) * KAR : 0;
+  for (let i = 0; i < W.length; i++) { const w = W[i]; ar[i] = w.mate >= 0 && w.ground && W[w.mate].ground ? (w.comp - W[w.mate].comp) * KAR : 0; }
 
   // Passe 1: carga vertical e superfície de cada contato
   const gk = VS.grip || 1, mg = VS.mudGrip || 1;
   for (let i = 0; i < W.length; i++) {
     const w = W[i];
-    w.load = 0; w.mu = 0;
+    w.load = 0; w.nl = 0; w.mu = 0;
     if (!w.ground) continue;
     _r.subVectors(w.mw, car.pos);
     _vp.crossVectors(car.w, _r).add(car.vel);
     const cv = -_vp.dot(_up), comp = w.comp;
     let fs = K * Math.min(comp, MAXC) + CD * cv + (comp > MAXC ? KBS * MASS / 1450 * (comp - MAXC) + (cv > 0 ? 4 * MASS * cv : 0) : 0) + ar[i];
     if (fs < 0) fs = 0; else if (fs > 5 * MASS * G) fs = 5 * MASS * G;
-    w.fs = fs; w.load = fs;
+    w.load = fs;
+    // o atrito usa a carga vertical, como no jogo original: nas rampas íngremes a carga pela normal tiraria a tração dos desafios
+    w.nl = fs / Math.max(.55, w.n.y);
     // a mola empurra pela normal do terreno no contato, como a reação do chão
     _f.copy(w.n).multiplyScalar(fs); _F.add(_f); _tq.crossVectors(_r, _f); _T.add(_tq);
 
@@ -87,7 +89,7 @@ function physStep(dt) {
       w.spin *= .97; continue;
     }
     _r.subVectors(w.mw, car.pos);
-    const Nl = w.load;
+    const Nl = w.nl;
     const st = w.front ? car.steer : 0;
     w.wf.copy(_fw).multiplyScalar(Math.cos(st)).addScaledVector(_rt, Math.sin(st));
     w.wf.addScaledVector(w.n, -w.wf.dot(w.n)).normalize();
@@ -105,7 +107,9 @@ function physStep(dt) {
     let t0 = tireForce(kap, alp, SF, ey);
     const fx0 = t0.fx, fy = t0.fy;
     const dk = .01, fxk = tireForce(kap + dk, alp, SF, ey).fx;
-    const dFdw = Math.max(0, (fxk - fx0) / dk) * Nl * rr / den;
+    // inclinação da curva ou, se maior, a da reta até a origem: além do pico a tangente some, o passo explícito da roda
+    // dispara e o freio alterna entre travar e soltar a cada quadro, deixando o carro parado em falso a cerca de 1 m/s
+    const dFdw = Math.max(0, (fxk - fx0) / dk, Math.abs(fx0) / Math.max(Math.abs(kap), .03)) * Nl * rr / den;
     let tbk = tb;
     if (brake && !keys.hand) tbk *= clamp(1 + (kap + SF.kx) / (SF.kx * .5), .05, 1);
     const w0 = w.omega;

@@ -241,7 +241,7 @@ function makeVehicle(spec) {
     }
     body.add(pivot);
     return {
-      m: new V3(...m), mw: new V3(), front: spec.wheelInfo ? spec.wheelInfo[i].front : i < 2, side, pivot, spinner,
+      m: new V3(...m), mw: new V3(), front: wheelFrontOf(spec, i), side, pivot, spinner,
       rad: wheelRadOf(spec, i), omega: 0, tDrive: 0, mu: 0, mate: -1,
       t: 1, comp: 0, ground: false, hp: new V3(), n: new V3(0, 1, 0), wf: new V3(0, 0, 1), ws: new V3(1, 0, 0),
       vl: 0, vs: 0, spin: 0, mud: 0, d: 0, pud: -1, water: 0, waterY: 0, load: 0, rot: 0, ext: spec.rest, lastMark: new V3(1e9, 0, 0), wasWet: false
