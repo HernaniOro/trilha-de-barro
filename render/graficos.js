@@ -6,9 +6,9 @@ const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stri
 // Luzes em unidades físicas (sol em lux relativos, ambiente vem do céu). ex = exposição do AgX.
 // sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
-  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.2, env: .5, ex: .9, sky: [5, 1.6, .006, .8], ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
-  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 2.6, env: .55, ex: .9, sky: [3, 1.3, .005, .8], ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
-  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.4, env: .4, ex: .9, sky: [8, 2.6, .006, .85], ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
+  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
+  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
+  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
 };
 // Níveis (tabela do plano): Alto até 1,5x de resolução, 2 cascatas de 2048, N8AO e pós; Leve até 1x, 1 sombra de 1024, sem pós.
 const QUALITY = {
