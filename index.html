@@ -184,42 +184,73 @@
   <div id="gDots" role="tablist" aria-label="Veículos"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="nucleo/util.js"></script>
-<script src="mapas/mundo.js"></script>
-<script src="render/cena.js"></script>
-<script src="render/graficos.js"></script>
-<script src="barro/textura.js"></script>
-<script src="mapas/terreno.js"></script>
-<script src="vegetacao/cenario.js"></script>
-<script src="fisica/constantes.js"></script>
-<script src="veiculos/modelo.js"></script>
-<script src="veiculos/especificacoes.js"></script>
-<script src="veiculos/selecao.js"></script>
-<script src="oficina/oficina.js"></script>
-<script src="guincho/estado.js"></script>
-<script src="fisica/estado.js"></script>
-<script src="fisica/fisica.js"></script>
-<script src="guincho/guincho.js"></script>
-<script src="audio/clique.js"></script>
-<script src="efeitos/particulas.js"></script>
-<script src="efeitos/marcas.js"></script>
-<script src="audio/audio.js"></script>
-<script src="hud/volta-mapa.js"></script>
-<script src="camera/camera.js"></script>
-<script src="multijogador/multijogador.js"></script>
-<script src="bancada/pecas.js"></script>
-<script src="bancada/montagem.js"></script>
-<script src="nucleo/loop.js"></script>
-<script src="nucleo/entrada.js"></script>
-<script src="mapas/escolha.js"></script>
-<script src="veiculos/troca.js"></script>
-<script src="render/janela.js"></script>
-<script src="render/opcoes.js"></script>
-<script src="garagem/garagem.js"></script>
-<script src="oficina/tela.js"></script>
-<script src="bancada/tela.js"></script>
-<script src="garagem/telas.js"></script>
-<script src="nucleo/inicio.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js",
+  "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@2.1.1/dist/N8AO.js"
+} }
+</script>
+<!-- Módulo inline de propósito: em file:// o navegador bloqueia módulos locais, mas aceita este e as importações do CDN.
+     Ele expõe THREE e as bibliotecas como globais e carrega os scripts clássicos das pastas na ordem da lista. -->
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { CSM } from 'three/addons/csm/CSM.js';
+import * as PP from 'postprocessing';
+import { N8AOPostPass } from 'n8ao';
+
+window.THREE = THREE;
+window.LIBS = { Sky, CSM, PP, N8AOPostPass };
+
+// A ordem desta lista é a ordem de execução (ver AGENTS.md).
+const SCRIPTS = [
+    'nucleo/util.js',
+    'mapas/mundo.js',
+    'render/cena.js',
+    'render/graficos.js',
+    'barro/textura.js',
+    'mapas/terreno.js',
+    'vegetacao/cenario.js',
+    'fisica/constantes.js',
+    'veiculos/modelo.js',
+    'veiculos/especificacoes.js',
+    'veiculos/selecao.js',
+    'oficina/oficina.js',
+    'guincho/estado.js',
+    'fisica/estado.js',
+    'fisica/fisica.js',
+    'guincho/guincho.js',
+    'audio/clique.js',
+    'efeitos/particulas.js',
+    'efeitos/marcas.js',
+    'audio/audio.js',
+    'hud/volta-mapa.js',
+    'camera/camera.js',
+    'multijogador/multijogador.js',
+    'bancada/pecas.js',
+    'bancada/montagem.js',
+    'nucleo/loop.js',
+    'nucleo/entrada.js',
+    'mapas/escolha.js',
+    'veiculos/troca.js',
+    'render/janela.js',
+    'render/opcoes.js',
+    'garagem/garagem.js',
+    'oficina/tela.js',
+    'bancada/tela.js',
+    'garagem/telas.js',
+    'nucleo/inicio.js'
+];
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement('script');
+  el.src = src; el.onload = ok; el.onerror = () => fail(new Error('Falha ao carregar ' + src));
+  document.body.appendChild(el);
+});
+try { for (const src of SCRIPTS) await loadScript(src); }
+catch (e) { document.getElementById('tLoad').textContent = 'Não foi possível carregar o jogo. Verifique a conexão.'; console.error(e); }
+</script>
 </body>
 </html>

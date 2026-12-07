@@ -21,7 +21,7 @@ function buildTerrain() {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(ind, 1));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.45, .45), shininess: MAP.mud ? 16 : 8, specular: new THREE.Color(MAP.mud ? 0x4a4438 : 0x3a352c) }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.45, .45), roughness: MAP.mud ? .62 : .88 }));
   m.receiveShadow = true; world.add(m);
 }
 
@@ -61,10 +61,10 @@ function buildRoad() {
   g.setIndex(new THREE.BufferAttribute(ind, 1));
   g.computeVertexNormals();
   const n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.55, .55), shininess: MAP.mud ? 22 : 12, specular: new THREE.Color(MAP.mud ? 0x5a5346 : 0x453f34), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.55, .55), roughness: MAP.mud ? .62 : .88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   m.receiveShadow = true; world.add(m);
 
-  const wm = new THREE.MeshPhongMaterial({ color: MAP.mud ? 0x4a3826 : 0x5e4630, specular: 0xd6dfe4, shininess: 140, reflectivity: 1, normalMap: rippleTex, normalScale: new THREE.Vector2(.35, .35), transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const wm = new THREE.MeshStandardMaterial({ color: MAP.mud ? 0x4a3826 : 0x5e4630, roughness: .06, metalness: 0, normalMap: rippleTex, normalScale: new THREE.Vector2(.35, .35), transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const cg = new THREE.CircleGeometry(1, 36); cg.rotateX(-Math.PI / 2);
   for (const pd of puddles) {
     roadFrame(pd.s, fr);
@@ -102,12 +102,12 @@ function stairCheckpoints() {
 function buildStairScene(world, dummy, col) {
   const S = MAP.stair, top = S.z0 + S.stages.reduce((a, s2) => a + s2[1], 0) + S.flat * (S.stages.length - 1);
   const tg = new THREE.TorusGeometry(.36, .14, 6, 12); tg.rotateX(-Math.PI / 2);
-  const tires = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x24211f }), 1800);
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, 2.2, .1), new THREE.MeshLambertMaterial({ color: 0x6b5440 }), 200);
-  const flags = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, .5, .03), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 200);
-  const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.38, .75, .24), new THREE.MeshLambertMaterial({ color: 0xffffff }), 260);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xc08a64 }), 260);
-  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true, shininess: 6 }), 700);
+  const tires = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x24211f }), 1800);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, 2.2, .1), new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x6b5440 }), 200);
+  const flags = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, .5, .03), new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xffffff, side: THREE.DoubleSide }), 200);
+  const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.38, .75, .24), new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xffffff }), 260);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xc08a64 }), 260);
+  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: .92 }), 700);
   let ti = 0, pi = 0, fi = 0, ci = 0, si = 0;
   for (let z = S.z0 + 1; z < top + 6; z += 1.3) {
     for (const sx of [-5.6, 5.6]) {
@@ -124,13 +124,13 @@ function buildStairScene(world, dummy, col) {
       dummy.updateMatrix(); posts.setMatrixAt(pi++, dummy.matrix);
       dummy.position.set(px + .7, py + 1.85, z); dummy.rotation.set(0, Math.PI / 2, (rand() - .5) * .1);
       dummy.updateMatrix(); flags.setMatrixAt(fi, dummy.matrix);
-      col.setHSL(rand(), .6, .5); flags.setColorAt(fi++, col);
+      col.setHSL(rand(), .6, .5, THREE.SRGBColorSpace); flags.setColorAt(fi++, col);
     }
     if (rand() < .16 && ci < 260) {
       const s2 = rand() < .5 ? -1 : 1, px = S.cx + s2 * (8.5 + rand() * 5), py = gridH(px, z);
       dummy.position.set(px, py + .38, z); dummy.rotation.set(0, s2 > 0 ? -Math.PI / 2 : Math.PI / 2, 0); dummy.scale.set(1, .9 + rand() * .2, 1);
       dummy.updateMatrix(); crowd.setMatrixAt(ci, dummy.matrix);
-      col.setHSL(rand(), .55, .45 + rand() * .2); crowd.setColorAt(ci, col);
+      col.setHSL(rand(), .55, .45 + rand() * .2, THREE.SRGBColorSpace); crowd.setColorAt(ci, col);
       dummy.position.y = py + .88; dummy.scale.set(1, 1, 1); dummy.updateMatrix(); heads.setMatrixAt(ci, dummy.matrix); ci++;
     }
     if (rand() < .5 && si < 700) {
@@ -138,13 +138,13 @@ function buildStairScene(world, dummy, col) {
       dummy.position.set(px, py + r2 * .25, z + (rand() - .5) * .9);
       dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3); dummy.scale.set(r2 * 1.4, r2 * .7, r2);
       dummy.updateMatrix(); stones.setMatrixAt(si, dummy.matrix);
-      const v = .4 + rand() * .15; col.setRGB(v * 1.1, v, v * .88); stones.setColorAt(si++, col);
+      const v = .4 + rand() * .15; col.setRGB(v * 1.1, v, v * .88, THREE.SRGBColorSpace); stones.setColorAt(si++, col);
     }
   }
   tires.count = ti; posts.count = pi; flags.count = fi; crowd.count = ci; heads.count = ci; stones.count = si;
   for (const m of [tires, posts, flags, crowd, heads, stones]) { m.castShadow = true; m.receiveShadow = true; world.add(m); }
   // portais de checkpoint
-  const woodM2 = new THREE.MeshLambertMaterial({ color: 0x5e4632 });
+  const woodM2 = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x5e4632 });
   for (const cp of checkpoints) {
     const g2 = new THREE.Group(), gy = gridH(S.cx, cp.z);
     for (const sx of [-6.2, 6.2]) {
@@ -161,7 +161,7 @@ function buildStairScene(world, dummy, col) {
     cx2.fillText('Checkpoint ' + cp.n + '  ·  ' + cp.h + ' m', 256, 46);
     cx2.font = '600 34px Saira,Arial,sans-serif';
     cx2.fillText('próxima rampa ' + Math.round((S.stages[Math.min(cp.n, S.stages.length - 1)][0]) * 100) + '%', 256, 94);
-    const pl2 = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.6), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
+    const pl2 = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.6), new THREE.MeshStandardMaterial({ roughness: 1,  map: canvasTex(cv), side: THREE.DoubleSide }));
     pl2.position.set(0, 4.0, 0); pl2.rotation.y = Math.PI; g2.add(pl2);
     g2.position.set(S.cx, gy, cp.z); world.add(g2);
   }
@@ -182,17 +182,17 @@ function onTrail(x, z, m) {
 function buildRampScene(world, dummy, col) {
   if (!MAP.ramps) return;
   const tireGeo2 = new THREE.TorusGeometry(.36, .14, 6, 12); tireGeo2.rotateX(-Math.PI / 2);
-  const tireMat = new THREE.MeshLambertMaterial({ color: 0x24211f });
+  const tireMat = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x24211f });
   const tires = new THREE.InstancedMesh(tireGeo2, tireMat, 1400);
-  const postM = new THREE.MeshLambertMaterial({ color: 0x6b5440 });
+  const postM = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x6b5440 });
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, 2.2, .1), postM, 160);
-  const flagM = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const flagM = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xffffff, side: THREE.DoubleSide });
   const flags = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, .5, .03), flagM, 160);
-  const bodyM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const bodyM = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xffffff });
   const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.38, .75, .24), bodyM, 200);
-  const headM = new THREE.MeshLambertMaterial({ color: 0xc08a64 });
+  const headM = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0xc08a64 });
   const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), headM, 200);
-  const rockM2 = new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true, shininess: 6 });
+  const rockM2 = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: .92 });
   const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockM2, 500);
   let ti = 0, pi = 0, fi = 0, ci = 0, si = 0;
   for (const R2 of MAP.ramps) {
@@ -214,14 +214,14 @@ function buildRampScene(world, dummy, col) {
         dummy.updateMatrix(); posts.setMatrixAt(pi++, dummy.matrix);
         dummy.position.set(px + .7, py + 1.85, z); dummy.rotation.set(0, Math.PI / 2, (rand() - .5) * .1);
         dummy.updateMatrix(); flags.setMatrixAt(fi, dummy.matrix);
-        col.setHSL(rand(), .6, .5); flags.setColorAt(fi++, col);
+        col.setHSL(rand(), .6, .5, THREE.SRGBColorSpace); flags.setColorAt(fi++, col);
       }
       // público em cima do barranco
       if (rand() < .22 && ci < 200) {
         const s2 = rand() < .5 ? -1 : 1, px = cx + s2 * (7.5 + rand() * 4), py = gridH(px, z);
         dummy.position.set(px, py + .38, z); dummy.rotation.set(0, s2 > 0 ? -Math.PI / 2 : Math.PI / 2, 0); dummy.scale.set(1, .9 + rand() * .2, 1);
         dummy.updateMatrix(); crowd.setMatrixAt(ci, dummy.matrix);
-        col.setHSL(rand(), .55, .45 + rand() * .2); crowd.setColorAt(ci, col);
+        col.setHSL(rand(), .55, .45 + rand() * .2, THREE.SRGBColorSpace); crowd.setColorAt(ci, col);
         dummy.position.y = py + .88; dummy.scale.set(1, 1, 1); dummy.updateMatrix(); heads.setMatrixAt(ci, dummy.matrix);
         ci++;
       }
@@ -231,7 +231,7 @@ function buildRampScene(world, dummy, col) {
         dummy.position.set(px, py + r2 * .25, z + (rand() - .5) * .8);
         dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3); dummy.scale.set(r2 * 1.4, r2 * .7, r2);
         dummy.updateMatrix(); stones.setMatrixAt(si, dummy.matrix);
-        const v = .4 + rand() * .15; col.setRGB(v * 1.1, v, v * .88); stones.setColorAt(si++, col);
+        const v = .4 + rand() * .15; col.setRGB(v * 1.1, v, v * .88, THREE.SRGBColorSpace); stones.setColorAt(si++, col);
       }
     }
   }

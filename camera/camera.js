@@ -18,7 +18,6 @@ function menuCam(dt) {
     if (viewOff !== key2) { camera.setViewOffset(sw2, sh2, ox2, oy2, sw2, sh2); viewOff = key2; }
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
-    sun.position.copy(o).addScaledVector(SUN, 120); sun.target.position.copy(o);
     return;
   }
   menuAng += dt * (menu === 'title' ? .12 : .3);
@@ -34,7 +33,6 @@ function menuCam(dt) {
   if (viewOff !== key) { if (ox || oy) camera.setViewOffset(sw, sh, ox, oy, sw, sh); else camera.clearViewOffset(); viewOff = key; }
   camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
-  sun.position.copy(car.pos).addScaledVector(SUN, 120); sun.target.position.copy(car.pos);
 }
 function updateCamera(dt) {
   _up.set(0, 1, 0).applyQuaternion(car.q); _fw.set(0, 0, 1).applyQuaternion(car.q);
@@ -63,6 +61,4 @@ function updateCamera(dt) {
   }
   camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
-  sun.position.copy(car.pos).addScaledVector(SUN, 120);
-  sun.target.position.copy(car.pos);
 }

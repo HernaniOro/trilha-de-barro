@@ -2,7 +2,7 @@
 
 Jogo 3D de off-road que roda direto no navegador. Terra roxa, barro fundo, poças, morros de desafio e uma bancada para montar o seu veículo peça por peça.
 
-Feito com [three.js](https://threejs.org/) (r128, carregado por CDN) sem etapa de build, com o código dividido em uma pasta por feature. O servidor de rede local é Node.js puro, sem dependências.
+Feito com [three.js](https://threejs.org/) (r187, carregado por CDN com import map) sem etapa de build, com o código dividido em uma pasta por feature. O servidor de rede local é Node.js puro, sem dependências.
 
 ## Como jogar
 
@@ -43,13 +43,13 @@ Para outra porta: `node server.js 8080`.
 - Bancada de montagem livre com mais de 60 peças, até 10 rodas em qualquer lugar, modelos prontos e centro de gravidade visível
 - 5 mapas: Trilha da Serra, Travessia do Vale, Atoleiro, Morro do Desafio e Morro Gigante (com checkpoints)
 - Guincho em árvores e em outros jogadores
-- Hora do dia (manhã, meio-dia, entardecer) e modo gráfico leve
+- Hora do dia (manhã, meio-dia, entardecer) e dois níveis gráficos: Alto (sombras em cascata, oclusão ambiente N8AO, brilho, AgX) e Leve
 - Multijogador na rede local com colisão entre carros e placar
 
 ## Estrutura
 
 ```
-index.html       a página e a ordem de carga dos scripts e estilos
+index.html       a página, o import map e a ordem de carga dos scripts e estilos
 nucleo/          utilidades, loop, entrada, partida do jogo
 render/          renderizador, cena, luzes, hora do dia, pós-processamento
 mapas/           mundo, relevo, estrada, os 5 mapas

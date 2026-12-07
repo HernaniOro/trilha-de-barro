@@ -8,7 +8,7 @@ function makeTreadTex() {
     x.beginPath(); x.moveTo(u + 10, 34); x.lineTo(u + 22, 34); x.lineTo(u + 14, 62); x.lineTo(u + 2, 62); x.fill();
   }
   x.fillStyle = 'rgba(90,55,35,.35)'; for (let i = 0; i < 300; i++) x.fillRect(rand() * 512, rand() * 64, 3 + rand() * 8, 2 + rand() * 5);
-  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+  const t = canvasTex(c); t.wrapS = THREE.RepeatWrapping; return t;
 }
 const tireGeo = new THREE.CylinderGeometry(.42, .42, .34, 28);
 const treadMat = new THREE.MeshStandardMaterial({ map: makeTreadTex(), roughness: .95 });
@@ -85,13 +85,13 @@ function makeDialTex() {
     if (big) x.fillText(v, 128 + Math.sin(a) * 72, 128 - Math.cos(a) * 72);
   }
   x.font = '600 18px Saira,sans-serif'; x.fillStyle = '#f2b928'; x.fillText('km/h', 128, 180);
-  return new THREE.CanvasTexture(c);
+  return canvasTex(c);
 }
 const dialTex = makeDialTex();
 
 function buildAll(id) {
   MAP = MAPDEFS[id] || MAPDEFS.serra; HALF = MAP.half; CELL = MAP.cell; seed = MAP.seed; RW = MAP.rw || 4.6;
-  FOGC.setRGB(...MAP.fog); scene.fog.color.copy(FOGC); scene.fog.density = MAP.fogD;
+  FOGC.setRGB(...MAP.fog, THREE.SRGBColorSpace); scene.fog.color.copy(FOGC); scene.fog.density = MAP.fogD;
   applyTime();
   scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   world = new THREE.Group(); scene.add(world);
@@ -227,7 +227,7 @@ function numTex(txt, bg, fg) {
   x.lineWidth = 5; x.strokeStyle = fg; x.stroke();
   x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = '800 ' + (txt.length > 2 ? 54 : 70) + 'px "Saira Condensed","Arial Narrow",sans-serif'; x.fillText(txt, 64, 68);
-  return new THREE.CanvasTexture(c);
+  return canvasTex(c);
 }
 // Carroceria genérica de carro/picape, usada pelos veículos de rua
 function carBody(v, p) {

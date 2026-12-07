@@ -22,7 +22,10 @@ const pMat = new THREE.ShaderMaterial({
   vertexShader: `attribute float size;attribute float alpha;attribute vec3 pcolor;varying float vA;varying vec3 vC;varying float vF;uniform float scale;
     void main(){vA=alpha;vC=pcolor;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*scale/max(-mv.z,.1);vF=smoothstep(80.,600.,-mv.z);gl_Position=projectionMatrix*mv;}`,
   fragmentShader: `uniform sampler2D map;uniform vec3 fogColor;varying float vA;varying vec3 vC;varying float vF;
-    void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<.01)discard;gl_FragColor=vec4(mix(vC,fogColor,vF),a);}`
+    void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<.01)discard;gl_FragColor=vec4(mix(pow(vC,vec3(2.2)),fogColor,vF),a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
 });
 const points = new THREE.Points(pGeo, pMat); points.frustumCulled = false; scene.add(points);
 let pNext = 0;

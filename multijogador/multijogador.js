@@ -36,7 +36,7 @@ function mpLabel(name) {
   x.fill();
   x.fillStyle = '#efe3cc'; x.font = '600 32px Saira,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText((name || 'Piloto').slice(0, 14), 128, 33);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: true }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(c), transparent: true, depthTest: true }));
   sp.scale.set(2.6, .65, 1); scene.add(sp); return sp;
 }
 function mpAdd(p) {

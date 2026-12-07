@@ -1,16 +1,63 @@
 'use strict';
-/* ---------- Gráficos 2.0: pós-processamento, hora do dia, vento e água ---------- */
+/* ---------- Gráficos: hora do dia, níveis de qualidade, pós-processamento, vento e água ---------- */
 const GFX = { hi: !isTouch, tod: 'dia', t: 0, water: null };
 try { Object.assign(GFX, JSON.parse(localStorage.getItem('trilha-barro-gfx') || '{}')); } catch (e) { }
 const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stringify({ hi: GFX.hi, tod: GFX.tod })); } catch (e) { } };
+// Luzes em unidades físicas (sol em lux relativos, ambiente vem do céu). ex = exposição do AgX.
+// sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
-  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: .95, hs: 0xb9d0e8, hg: 0x5d4a36, hi: .6, tint: [.97, 1.0, 1.06], g: [1.03, 1.06, 1.07, .03, .06], lights: false },
-  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 1.02, hs: 0xc4d8ea, hg: 0x6a5238, hi: .62, tint: [1, 1, 1], g: [1.0, 1.1, 1.08, .03, .03], lights: false },
-  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 1.12, hs: 0x9aa0c0, hg: 0x5a3c28, hi: .6, tint: [1.14, .86, .72], g: [1.1, 1.12, 1.06, .1, .07], lights: true }
+  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.2, env: .5, ex: .9, sky: [5, 1.6, .006, .8], ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
+  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 2.6, env: .55, ex: .9, sky: [3, 1.3, .005, .8], ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
+  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.4, env: .4, ex: .9, sky: [8, 2.6, .006, .85], ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
 };
+// Níveis (tabela do plano): Alto até 1,5x de resolução, 2 cascatas de 2048, N8AO e pós; Leve até 1x, 1 sombra de 1024, sem pós.
+const QUALITY = {
+  hi: { pixelRatio: isTouch ? 1.25 : 1.5, cascades: 2, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
+  lo: { pixelRatio: 1, cascades: 1, shadowSize: 1024, shadowFar: 60, post: false, tufts: .3, tuftFar: 40 }
+};
+const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
 // farol do jogador (só no entardecer)
-const headlight = new THREE.SpotLight(0xfff1c8, 2.4, 70, .55, .55, 1.3);
+const headlight = new THREE.SpotLight(0xfff1c8, 900, 70, .55, .55, 1.5);
 const headTarget = new THREE.Object3D(); scene.add(headlight, headTarget); headlight.target = headTarget; headlight.visible = false;
+
+// sombras em cascata: cada material iluminado precisa ser registrado no CSM, que sobrescreve onBeforeCompile
+// (o vento, por exemplo). Por isso o gancho original é guardado e reencadeado a cada reconstrução.
+let csm = null, csmGen = 0;
+const csmMats = new Set();
+function csmSetup(mat) {
+  const own = mat.userData.beforeCompile0, key0 = mat.userData.cacheKey0;
+  csm.setupMaterial(mat);
+  // sem chave nova o three.js reaproveita o programa já compilado do material e não chama onBeforeCompile,
+  // e os uniformes do CSM anterior (apagados por csm.dispose) ficam faltando
+  mat.customProgramCacheKey = () => (key0 ? key0.call(mat) : '') + 'csm' + csmGen;
+  const cs = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (sh, r) { cs.call(this, sh, r); if (own) own.call(this, sh, r); };
+  mat.needsUpdate = true;
+}
+function csmRegister(mat) {
+  if (csmMats.has(mat) || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return;
+  csmMats.add(mat);
+  mat.userData.beforeCompile0 = mat.hasOwnProperty('onBeforeCompile') ? mat.onBeforeCompile : null;
+  mat.userData.cacheKey0 = mat.hasOwnProperty('customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  if (csm) csmSetup(mat);
+}
+// todo objeto que entra na cena passa por aqui, de qualquer pasta
+const _add = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...objs) {
+  _add.apply(this, objs);
+  for (const o of objs) o.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(csmRegister); });
+  return this;
+};
+function buildCSM() {
+  const q = quality();
+  if (csm) { csm.dispose(); csm.remove(); }
+  csmGen++;
+  csm = new CSM({ camera, parent: scene, cascades: q.cascades, maxFar: q.shadowFar, mode: 'practical', shadowMapSize: q.shadowSize, shadowBias: -.0003, lightDirection: SUN.clone().negate(), lightNear: 1, lightFar: 800, lightMargin: 120 });
+  csm.fade = q.cascades > 1;
+  csm.lights.forEach((l, i) => { l.shadow.normalBias = .04 + i * .05; });
+  csmMats.forEach(csmSetup);
+  applyTime();
+}
 
 // vento na vegetação
 const WIND = { value: 0 };
@@ -29,6 +76,25 @@ function windify(mat, amp) {
   };
   mat.customProgramCacheKey = () => 'wind' + amp;
   return mat;
+}
+// some com a distância (encolhendo, sem estalo) além de uFar metros da câmera; o gancho do vento é mantido
+function limitDistance(mat, far) {
+  const wind = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    wind(sh);
+    sh.uniforms.uFar = far;
+    sh.vertexShader = 'uniform float uFar;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      float dd = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+      transformed *= 1.0 - smoothstep(uFar * .8, uFar, dd);
+      #include <project_vertex>`);
+  };
+  mat.customProgramCacheKey = () => 'windfar';
+  return mat;
+}
+const GRASS = { far: { value: 70 }, mesh: null, n: 0 };
+function applyGrass() {
+  if (!GRASS.mesh) return;
+  GRASS.mesh.count = Math.round(GRASS.n * quality().tufts); GRASS.far.value = quality().tuftFar;
 }
 // relevo fino do chão (mapa de normais) e marolas da água
 function makeNormalTex(scale, k) {
@@ -49,66 +115,52 @@ function makeNormalTex(scale, k) {
 const detailNormal = makeNormalTex(16, 3.2);
 const rippleTex = makeNormalTex(32, 3);
 
-// pós-processamento: brilho, gradação de cor, vinheta e grão
-const isGL2 = renderer.capabilities.isWebGL2;
-const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), postScene = new THREE.Scene();
-const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); postQuad.frustumCulled = false; postScene.add(postQuad);
-let rtMain = null, rtA = null, rtB = null, blurW = 0, blurH = 0;
-const VQ = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const brightMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: .7 } }, vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: 'uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(max(c.r, c.g), c.b); gl_FragColor = vec4(c * smoothstep(th, th + .3, l), 1.); }' });
-const blurMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: `uniform sampler2D t; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
-    c += texture2D(t, vUv + dir * 1.385).rgb * .316; c += texture2D(t, vUv - dir * 1.385).rgb * .316;
-    c += texture2D(t, vUv + dir * 3.23).rgb * .07; c += texture2D(t, vUv - dir * 3.23).rgb * .07; gl_FragColor = vec4(c, 1.); }` });
-const gradeMat = new THREE.ShaderMaterial({
-  uniforms: { t: { value: null }, b: { value: null }, bloom: { value: .38 }, ex: { value: 1 }, sat: { value: 1.1 }, con: { value: 1.08 }, warm: { value: .03 }, cool: { value: .03 }, vig: { value: .34 }, time: { value: 0 }, grain: { value: .022 } },
-  vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: `uniform sampler2D t, b; uniform float bloom, ex, sat, con, warm, cool, vig, time, grain; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){
-      vec3 c = texture2D(t, vUv).rgb * ex + texture2D(b, vUv).rgb * bloom;
-      float l = dot(c, vec3(.299, .587, .114));
-      c = mix(vec3(l), c, sat);
-      c = (c - .5) * con + .5;
-      c += vec3(warm, warm * .45, -warm * .4) * smoothstep(.45, 1., l) + vec3(-cool * .3, cool * .1, cool) * (1. - smoothstep(0., .45, l));
-      vec2 q = vUv - .5; c *= 1. - vig * dot(q, q) * 2.2;
-      c += (h(vUv * vec2(1731., 977.) + time) - .5) * grain;
-      gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
-    }` });
-function postSize() {
-  const pr = renderer.getPixelRatio(), w = Math.max(4, Math.floor(innerWidth * pr)), h = Math.max(4, Math.floor(innerHeight * pr));
-  const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
-  if (rtMain) { rtMain.dispose(); rtA.dispose(); rtB.dispose(); }
-  if (isGL2 && THREE.WebGLMultisampleRenderTarget) { rtMain = new THREE.WebGLMultisampleRenderTarget(w, h, o); rtMain.samples = 4; }
-  else rtMain = new THREE.WebGLRenderTarget(w, h, o);
-  const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
-  rtA = new THREE.WebGLRenderTarget(bw, bh, o); rtB = new THREE.WebGLRenderTarget(bw, bh, o);
-  blurW = 1 / bw; blurH = 1 / bh;
+// pós-processamento (só no Alto): N8AO, brilho, AgX, saturação, vinheta, grão e SMAA
+let composer = null, n8ao = null, bloomFx = null, satFx = null, noiseFx = null;
+function buildComposer() {
+  composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+  composer.addPass(new PP.RenderPass(scene, camera));
+  n8ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
+  Object.assign(n8ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.2, intensity: 3.2, color: new THREE.Color(0, 0, 0), halfRes: true, gammaCorrection: false, aoSamples: 12, denoiseSamples: 6 });
+  composer.addPass(n8ao);
+  bloomFx = new PP.BloomEffect({ intensity: .4, luminanceThreshold: .9, luminanceSmoothing: .3, mipmapBlur: true, radius: .72 });
+  satFx = new PP.HueSaturationEffect({ saturation: .1 });
+  noiseFx = new PP.NoiseEffect({ premultiply: true }); noiseFx.blendMode.opacity.value = .1;
+  composer.addPass(new PP.EffectPass(camera, bloomFx, new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.AGX }), satFx,
+    new PP.VignetteEffect({ darkness: .5, offset: .3 }), noiseFx));
+  composer.addPass(new PP.EffectPass(camera, new PP.SMAAEffect()));
 }
-function renderFrame(dt) {
-  if (!GFX.hi) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
-  if (!rtMain) postSize();
-  renderer.setRenderTarget(rtMain); renderer.render(scene, camera);
-  postQuad.material = brightMat; brightMat.uniforms.t.value = rtMain.texture;
-  renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
-  postQuad.material = blurMat; blurMat.uniforms.t.value = rtA.texture; blurMat.uniforms.dir.value.set(blurW, 0);
-  renderer.setRenderTarget(rtB); renderer.render(postScene, postCam);
-  blurMat.uniforms.t.value = rtB.texture; blurMat.uniforms.dir.value.set(0, blurH);
-  renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
-  postQuad.material = gradeMat; gradeMat.uniforms.t.value = rtMain.texture; gradeMat.uniforms.b.value = rtA.texture;
-  gradeMat.uniforms.time.value = (GFX.t += dt) % 97;
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+function renderFrame() {
+  csm.update();
+  if (quality().post) { if (!composer) buildComposer(); composer.render(); }
+  else renderer.render(scene, camera);
 }
 function applyTime() {
   const T = TOD[GFX.tod] || TOD.dia;
   SUN.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
-  sun.color.setHex(T.sunC); sun.intensity = T.sunI * (MAP.mud ? .75 : 1);
-  hemi.color.setHex(T.hs); hemi.groundColor.setHex(T.hg); hemi.intensity = T.hi * (MAP.mud ? .95 : 1);
-  FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2]); scene.fog.color.copy(FOGC);
-  const u = gradeMat.uniforms; u.ex.value = T.g[0]; u.sat.value = T.g[1]; u.con.value = T.g[2]; u.warm.value = T.g[3]; u.cool.value = T.g[4];
+  const mud = MAP && MAP.mud;
+  csm.lightDirection.copy(SUN).negate();
+  csm.lights.forEach(l => { l.color.setHex(T.sunC); l.intensity = T.sunI * (mud ? .75 : 1); });
+  for (const sk of [sky, envSky]) {
+    const u = sk.material.uniforms, k = T.sky;
+    u.turbidity.value = k[0]; u.rayleigh.value = k[1]; u.mieCoefficient.value = k[2]; u.mieDirectionalG.value = k[3];
+    u.sunPosition.value.copy(SUN);
+  }
+  envGround.material.color.setHex(T.ground);
+  updateEnvironment();
+  scene.environmentIntensity = T.env * (mud ? .95 : 1);
+  FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2], THREE.SRGBColorSpace);
+  renderer.toneMappingExposure = T.ex;
+  if (satFx) { satFx.saturation = T.sat; bloomFx.intensity = T.bloom; }
   headlight.visible = T.lights;
-  renderer.toneMappingExposure = 1;
+}
+// aplica o nível escolhido: resolução, sombras, pós-processamento e capim
+function applyQuality() {
+  const q = quality();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio));
+  onResize();
+  buildCSM();
+  applyGrass();
 }
 function gfxUpdate(dt) {
   WIND.value += dt;
