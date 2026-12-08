@@ -3,17 +3,18 @@
 const GFX = { hi: !isTouch, tod: 'dia', t: 0, water: null };
 try { Object.assign(GFX, JSON.parse(localStorage.getItem('trilha-barro-gfx') || '{}')); } catch (e) { }
 const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stringify({ hi: GFX.hi, tod: GFX.tod })); } catch (e) { } };
-// Luzes em unidades físicas (sol em lux relativos, ambiente vem do céu). ex = exposição do AgX.
+// Luzes em unidades físicas (sol em lux relativos). Ambiente: no Alto vem do céu (mapa de ambiente); no Leve vem da luz de
+// hemisfério (amb em cima, ground embaixo). ex = exposição do AgX.
 // sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
   manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], amb: 0xaec3e0, ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
   dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
   tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
 };
-// Níveis (tabela do plano): Alto até 1,5x de resolução (cai para 1x se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), cascatas de 1024, sem pós.
+// Níveis (tabela do plano): Alto até 1,5x de resolução (cai para 1x se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
 const QUALITY = {
   hi: { pixelRatio: isTouch ? 1.25 : 1.5, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
-  lo: { pixelRatio: isTouch ? 1.25 : 1, shadowSize: 1024, shadowFar: 60, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
+  lo: { pixelRatio: isTouch ? 1.25 : 1, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
 };
 const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
 // farol do jogador (só no entardecer)
@@ -24,6 +25,11 @@ const headTarget = new THREE.Object3D(); scene.add(headlight, headTarget); headl
 const sun = new SunLight(0xffffff, 1);
 sun.castShadow = true; sun.shadow.bias = -.0003; sun.shadow.normalBias = .06;
 scene.add(sun);
+// Leve: uma só sombra de 1024, só perto do carro (como antes do r187); o Alto usa o SunLight em cascata
+const sunLo = new THREE.DirectionalLight(0xffffff, 1);
+sunLo.castShadow = true; sunLo.shadow.mapSize.set(1024, 1024); sunLo.shadow.bias = -.0003; sunLo.shadow.normalBias = .06;
+Object.assign(sunLo.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 220 });
+scene.add(sunLo, sunLo.target);
 // luz ambiente do Leve: hemisfério no lugar do mapa de ambiente do céu (que só o Alto calcula)
 const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
 scene.add(hemi);
@@ -108,7 +114,7 @@ function applyTime() {
   SUN.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
   const mud = MAP && MAP.mud;
   sun.position.copy(SUN).multiplyScalar(100);
-  sun.color.setHex(T.sunC); sun.intensity = T.sunI * (mud ? .75 : 1);
+  for (const l of [sun, sunLo]) { l.color.setHex(T.sunC); l.intensity = T.sunI * (mud ? .75 : 1); }
   for (const sk of [sky, envSky]) {
     const u = sk.material.uniforms, k = T.sky;
     u.turbidity.value = k[0]; u.rayleigh.value = k[1]; u.mieCoefficient.value = k[2]; u.mieDirectionalG.value = k[3];
@@ -132,15 +138,23 @@ function applyPixelRatio() {
 function applyQuality() {
   const q = quality();
   ratioDropped = false; slowT = 0;
-  sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
-  sun.shadow.map?.dispose(); sun.shadow.map = null;
-  sun.shadow.camera.far = q.shadowFar;
+  sun.visible = GFX.hi; sunLo.visible = !GFX.hi;
+  if (GFX.hi) {
+    sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+    sun.shadow.map?.dispose(); sun.shadow.map = null;
+    sun.shadow.camera.far = q.shadowFar;
+  }
   applyPixelRatio();
   applyTime();
   applyGrass();
 }
 function gfxUpdate(dt) {
   WIND.value += dt;
+  if (sunLo.visible) {
+    // o centro da sombra anda em passos de 4 m para ela não tremer ao seguir o carro
+    sunLo.target.position.set(Math.round(car.pos.x / 4) * 4, Math.round(car.pos.y / 4) * 4, Math.round(car.pos.z / 4) * 4);
+    sunLo.position.copy(sunLo.target.position).addScaledVector(SUN, 100);
+  }
   // Alto cai para 1x se pesar: ~3 s de quadros acima de 34 ms, e só volta ao trocar de nível
   if (GFX.hi && !ratioDropped && renderer.getPixelRatio() > 1) {
     slowT = dt > .034 ? slowT + dt : Math.max(0, slowT - dt);
