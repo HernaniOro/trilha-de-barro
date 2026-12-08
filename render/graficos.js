@@ -139,11 +139,8 @@ function applyQuality() {
   const q = quality();
   ratioDropped = false; slowT = 0;
   sun.visible = GFX.hi; sunLo.visible = !GFX.hi;
-  if (GFX.hi) {
-    sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
-    sun.shadow.map?.dispose(); sun.shadow.map = null;
-    sun.shadow.camera.far = q.shadowFar;
-  }
+  sun.shadow.map?.dispose(); sun.shadow.map = null;
+  if (GFX.hi) { sun.shadow.mapSize.set(q.shadowSize, q.shadowSize); sun.shadow.camera.far = q.shadowFar; }
   applyPixelRatio();
   applyTime();
   applyGrass();
@@ -151,8 +148,9 @@ function applyQuality() {
 function gfxUpdate(dt) {
   WIND.value += dt;
   if (sunLo.visible) {
-    // o centro da sombra anda em passos de 4 m para ela não tremer ao seguir o carro
-    sunLo.target.position.set(Math.round(car.pos.x / 4) * 4, Math.round(car.pos.y / 4) * 4, Math.round(car.pos.z / 4) * 4);
+    // na bancada a sombra fica nela (o carro pode estar longe); o centro anda em passos de 4 m para não tremer
+    const c = menu === 'build' ? BUILD.origin : car.pos;
+    sunLo.target.position.set(Math.round(c.x / 4) * 4, Math.round(c.y / 4) * 4, Math.round(c.z / 4) * 4);
     sunLo.position.copy(sunLo.target.position).addScaledVector(SUN, 100);
   }
   // Alto cai para 1x se pesar: ~3 s de quadros acima de 34 ms, e só volta ao trocar de nível
