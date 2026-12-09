@@ -107,11 +107,11 @@ function winchRemoteForce() {
 }
 function treeCollide() {
   if (!trees.length) return;
-  const R0 = VS.bodyR, rr = R0 + .35;
+  const R0 = VS.bodyR;
   for (const zc of VS.colZ) {
     _mp.set(0, 0, zc).applyQuaternion(car.q).add(car.pos);
-    for (const t of treesNear(_mp.x, _mp.z, rr + 1)) {
-      const dx = _mp.x - t.x, dz = _mp.z - t.z, d = Math.hypot(dx, dz);
+    for (const t of treesNear(_mp.x, _mp.z, R0 + 2)) {
+      const rr = R0 + t.r + .05, dx = _mp.x - t.x, dz = _mp.z - t.z, d = Math.hypot(dx, dz);
       if (d >= rr || d < 1e-3) continue;
       const nx = dx / d, nz = dz / d;
       _r.subVectors(_mp, car.pos);

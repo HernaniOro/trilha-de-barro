@@ -11,6 +11,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 - Cores são escritas em sRGB: `Color.setRGB`/`setHSL` com `THREE.SRGBColorSpace` e texturas de canvas por `canvasTex` (`nucleo/util.js`). Só mapas de normais ficam fora (dados, não cor).
 - A névoa é aplicada no trecho `tonemapping_fragment` (o `fog_fragment` do three.js é vazio, em `render/cena.js`): um shader próprio com névoa precisa incluir `#include <tonemapping_fragment>`.
 - Materiais com sombra usam `MeshStandardMaterial`; o sol é um `SunLight` em cascata no Alto (`sun`) e um `DirectionalLight` de uma sombra que segue o carro no Leve (`sunLo`), ambos em `render/graficos.js`; nenhum exige configuração por material. O céu do mapa de ambiente (`envSky`) não tem disco do sol: com ele, o ambiente iluminaria sem sombra e apagaria as sombras do Alto.
+- Árvores e arbustos de um mapa são UM `BatchedMesh` (`FLORA.mesh`, material `VEG.tree`, sombra por `VEG.treeDepth`, que repete o vento) mais um `InstancedMesh` de cartões; o capim são 2 `InstancedMesh`. Meta: no máximo 30 chamadas de desenho de vegetação. Plantas novas entram em `SPECIES` (`vegetacao/especies.js`) com a mesma lista de atributos (`position`, `normal`, `uv`, `color`, `aWind`); folhas novas entram no atlas (`vegetacao/atlas.js`).
 - Cada arquivo começa com `'use strict';`.
 - Para testar: abra `index.html` por dois cliques e rode `npm start`; os dois caminhos precisam funcionar, sem erros no console, nos 5 mapas.
 
@@ -22,7 +23,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 | `render/` | Renderizador three.js, cena, céu, luzes, hora do dia, pós-processamento, janela e opções gráficas | `renderer`, `scene`, `camera`, `GFX`, `TOD`, `renderFrame`, `applyTime`, `windify`, `onResize` |
 | `mapas/` | Grade do mundo, definições dos 5 mapas, relevo, estrada, escadas, rampas, escolha do mapa. CSS: botões de escolha de mapa | `MAPDEFS`, `sample`, `gridH`, `surfColor`, `buildWorld`, `buildTerrain`, `buildRoad` |
 | `barro/` | Textura do solo e do barro | `makeGroundTex` (ponto de partida da reforma do barro) |
-| `vegetacao/` | Árvores, capim, moitas, cercas e porteira | `buildScenery` (preenche `trees[]`, usado pelo guincho e pelas colisões) |
+| `vegetacao/` | Árvores e arbustos gerados em código (10 espécies do interior gaúcho), capim em tufos que segue a câmera, vento com sombras, cartões de longe, pedras, cercas e porteira | `buildScenery`, `SPECIES`, `buildFlora`, `floraUpdate`, `grassRebuild`, `grassUpdate`, `VEG`; `trees[]` (`{x,y,z,r,sp}`) continua servindo ao guincho e às colisões |
 | `veiculos/` | Formas e materiais compartilhados (caixas arredondadas, painéis com arco de roda, verniz, vidro), modelos 3D, rodas e pneus, os 18 veículos de fábrica e a troca de veículo. Os ganchos que o código usa ficam em `makeVehicle`: pivôs e giradores das rodas (`W`), volante (`wheelSpin`, `hands`), ponteiro (`needle`), `driverParts`, `bodyMat` e as âncoras de `anchors` | `roundedBoxGeo`, `sidePanelGeo`, `paintMat`, `makeWheel`, `makeVehicle`, `driverFigure`, `fenderShell`, `headlamp`, `carBody`, `hillBike`, `cageBody`, `SPECS`, `applySpec`, `switchVehicle` |
 | `fisica/` | Estado do carro e o passo de física | `car`, `keys`, `physStep`, `resetCar`, constantes `G` e `KBS` |
 | `guincho/` | Guincho em árvores e em outros jogadores, colisão com árvores e jogadores. CSS: barra de tensão | `winch`, `findTarget`, `toggleWinch`, `winchPhys`, `treeCollide`, `playerCollide`, `updateWinch` |
@@ -37,7 +38,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 
 ## Ordem de carga
 
-`nucleo/util` → `mapas/mundo` → `render/cena` e `render/graficos` → `barro/textura` → `mapas/terreno` → `vegetacao/cenario` → `fisica/constantes` → `veiculos/formas`, `veiculos/modelo`, `veiculos/especificacoes`, `veiculos/selecao` → `oficina/oficina` → `guincho/estado` → `fisica/*` → `guincho/guincho` → `audio/clique` → `efeitos/*` → `audio/audio` → `hud/volta-mapa` → `camera` → `multijogador` → `bancada/pecas` e `bancada/montagem` → `nucleo/loop` e `nucleo/entrada` → telas e ligações (`mapas/escolha`, `veiculos/troca`, `render/janela`, `render/opcoes`, `garagem`, `oficina/tela`, `bancada/tela`, `garagem/telas`) → `nucleo/inicio`. A lista exata está no fim de `index.html`.
+`nucleo/util` → `mapas/mundo` → `render/cena` e `render/graficos` → `barro/textura` → `mapas/terreno` → `vegetacao/atlas`, `vento`, `especies`, `arvores`, `capim` e `cenario` → `fisica/constantes` → `veiculos/formas`, `veiculos/modelo`, `veiculos/especificacoes`, `veiculos/selecao` → `oficina/oficina` → `guincho/estado` → `fisica/*` → `guincho/guincho` → `audio/clique` → `efeitos/*` → `audio/audio` → `hud/volta-mapa` → `camera` → `multijogador` → `bancada/pecas` e `bancada/montagem` → `nucleo/loop` e `nucleo/entrada` → telas e ligações (`mapas/escolha`, `veiculos/troca`, `render/janela`, `render/opcoes`, `garagem`, `oficina/tela`, `bancada/tela`, `garagem/telas`) → `nucleo/inicio`. A lista exata está no fim de `index.html`.
 
 ## Dados salvos no navegador
 

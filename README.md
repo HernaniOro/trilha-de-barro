@@ -54,7 +54,7 @@ nucleo/          utilidades, loop, entrada, partida do jogo
 render/          renderizador, cena, luzes, hora do dia, pós-processamento
 mapas/           mundo, relevo, estrada, os 5 mapas
 barro/           textura do solo e do barro
-vegetacao/       árvores, capim, cercas
+vegetacao/       árvores e arbustos gerados em código, capim em tufos, vento, cercas
 veiculos/        formas, modelos (carroceria, rodas, pneus) e os 18 veículos de fábrica
 fisica/          estado do carro e passo de física
 guincho/         guincho e colisões
