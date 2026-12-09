@@ -71,8 +71,8 @@ const PM = {
   cobre: new THREE.MeshStandardMaterial({ color: 0xb5702e, roughness: .4, metalness: .7 }),
   laranja: new THREE.MeshStandardMaterial({ color: 0xd47f28, roughness: .4, metalness: .6 }),
   couro: new THREE.MeshStandardMaterial({ color: 0x2e2621, roughness: .95 }),
-  lataria: new THREE.MeshStandardMaterial({ color: 0xb54a24, roughness: .45, metalness: .35 }),
-  vidro: new THREE.MeshStandardMaterial({ color: 0xa8bec8, roughness: .06, metalness: .3, transparent: true, opacity: .3 }),
+  lataria: paintMat(0xb54a24, .45, .35),
+  vidro: GLASS,
   chumbo: new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: .8, metalness: .4 }),
   tubo: new THREE.MeshStandardMaterial({ color: 0xb5322a, roughness: .5, metalness: .35 })
 };
@@ -94,12 +94,13 @@ const CAGE_MAT = {
 function partMesh(t) {
   const P = PARTS[t], g = new THREE.Group();
   const bx = (w, h, d, m, x, y, z, rx, ry, rz) => {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    // mesma regra de quinas dos veículos (modelo.js): raio cresce com a menor medida; vidro fica reto
+    const o = new THREE.Mesh(m === PM.vidro ? new THREE.BoxGeometry(w, h, d) : roundedBoxGeo(w, h, d, Math.min(.04, Math.min(w, h, d) * .3), 2), m);
     o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0);
     o.castShadow = true; o.receiveShadow = true; g.add(o); return o;
   };
   const cy = (r, l, m, x, y, z, rx, ry, rz, seg) => {
-    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg || 12), m);
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg || (r > .1 ? 24 : 14)), m);
     o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0);
     o.castShadow = true; g.add(o); return o;
   };
@@ -117,12 +118,15 @@ function partMesh(t) {
       cy(.07, s[0] * .9, PM.cobre, 0, hh * .2, -hl * .7, 0, 0, Math.PI / 2);
       for (let i = 0; i < 4; i++) cy(.035, .18, PM.metal, -hw * .5 + i * hw * .33, hh * .85, hl * .3, 0, 0, 0, 8);
       cy(.12, .1, PM.metal, hw * .8, -hh * .2, hl * .6, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) cy(.012, .02, PM.dark, -hw * .38 + (i % 3) * hw * .38, hh * .72, -hl * .28 + Math.floor(i / 3) * hl * .56, 0, 0, 0, 8);
+      for (let i = 0; i < 5; i++) bx(s[0] * 1.01, .012, s[2] * .9, PM.metal, 0, -hh * .55 + i * .035, 0);
       break;
     case 'motorV8':
       bx(s[0] * .55, s[1] * .55, s[2], PM.bloco, 0, -hh * .35, 0);
       for (const sx of [-1, 1]) bx(s[0] * .42, s[1] * .42, s[2] * .9, PM.bloco, sx * hw * .42, hh * .18, 0, 0, 0, sx * .38);
       bx(s[0] * .5, s[1] * .22, s[2] * .6, PM.metal, 0, hh * .72, 0);
       cy(.1, .12, PM.dark, 0, hh * .95, 0);
+      for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) bx(.04, .04, hl * .4, PM.cobre, sx * hw * .2, hh * .72, -hl * .6 + i * hl * .4);
       for (const sx of [-1, 1]) for (let i = 0; i < 4; i++)
         cy(.04, .3, PM.metal, sx * hw * .78, -hh * .3 + i * .06, -hl * .6 + i * hl * .4, 0, 0, sx * .5, 8);
       break;

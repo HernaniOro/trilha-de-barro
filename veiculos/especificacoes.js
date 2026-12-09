@@ -17,13 +17,14 @@ const SPECS = [
       box(1.5, .5, 1.35, B, 0, .03, 1.12);
       box(1.36, .56, .08, M.dark, 0, .03, 1.82);
       for (let i = -3; i <= 3; i++) box(.07, .44, .03, B, i * .17, .04, 1.87);
+      box(1.4, .03, .03, CHROME, 0, .27, 1.89); box(.14, .36, .02, M.dark, 0, .03, 1.9);
       for (const s of [1, -1]) {
-        cyl(.12, .07, M.lamp, s * .5, .13, 1.88, Math.PI / 2);
-        box(.34, .06, 1.28, B, s * .87, .08, 1.12);
-        box(.06, .2, 1.28, M.dark, s * .885, -.02, 1.12);
-        box(.32, .06, 1.2, B, s * .87, .08, -1.18);
-        box(.06, .2, 1.2, M.dark, s * .885, -.02, -1.18);
+        headlamp(v, s * .5, .13, 1.87, .11);
+        // para-lamas curvos sobre as rodas, com aba plana por cima
+        fenderShell(v, s * .86, -.6, 1.22, .55, .34); fenderShell(v, s * .86, -.6, -1.18, .55, .34);
+        box(.24, .05, 1.0, B, s * .9, -.04, 1.22); box(.24, .05, 1.0, B, s * .9, -.04, -1.18);
         box(.1, .14, .03, M.red, s * .7, .16, -1.57);
+        box(.03, .2, .7, M.dark, s * .82, .08, -.55, group, false); box(.03, .03, .22, M.chrome, s * .82, .22, -.1, group, false);
         bar(M.dark, .02, s * .7, .62, .38, s * .84, .62, .35);
         box(.05, .12, .16, M.dark, s * .87, .62, .34);
         bar(M.metal, .04, s * .72, .38, -.75, s * .72, 1.32, -.75);
@@ -41,11 +42,7 @@ const SPECS = [
       box(1.38, .7, .02, M.glass, 0, .39, 0, ws, false);
       cyl(.06, 1.0, M.dark, -.84, .62, .62);
       box(.16, .1, .2, M.dark, -.84, 1.13, .66);
-      driverParts.push(box(.42, .55, .26, M.shirt, .38, .8, -.34));
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), M.skin); head.position.set(.38, 1.2, -.3); head.castShadow = true; group.add(head); driverParts.push(head);
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .02, 16), M.hat); brim.position.set(.38, 1.29, -.3); group.add(brim); driverParts.push(brim);
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, .12, 12), M.hat); crown.position.set(.38, 1.35, -.3); group.add(crown); driverParts.push(crown);
-      for (const s of [1, -1]) driverParts.push(bar(M.shirt, .045, .38 + s * .2, 1.0, -.32, .38 + s * .19, .82, .12));
+      driverFigure(v, { x: .38, z: -.16, ty: .78, hat: true, arm: s => [.38 + s * .19, .82, .12] });
       const spare = makeWheel(1); spare.rotation.y = Math.PI / 2; spare.position.set(0, .28, -1.78); group.add(spare);
     }
   },
@@ -75,8 +72,7 @@ const SPECS = [
         box(.08, .8, .2, B, s * .84, .93, -.92);
         box(.02, .68, 1.12, M.glass, s * .85, .92, -.36, group, false);
         box(.05, .16, .24, M.dark, s * 1.0, .74, .78);
-        box(.12, .1, 1.06, M.dark, s * .95, .03, 1.72);
-        box(.12, .1, 1.06, M.dark, s * .95, .03, -1.48);
+        fenderShell(v, s * .96, -.6, 1.72, .5, .2); fenderShell(v, s * .96, -.6, -1.48, .5, .2);
         box(.2, .05, 1.5, M.dark, s * .95, -.2, .08);
         box(.012, .52, .012, M.dark, s * .935, .2, -.12);
         box(.03, .03, .12, M.metal, s * .94, .38, .2);
@@ -84,8 +80,7 @@ const SPECS = [
         // carroceria (caçamba)
         box(.08, .62, 1.55, B, s * .89, .18, -1.83);
         box(.12, .04, 1.55, M.trim, s * .89, .51, -1.83);
-        box(.34, .14, .05, M.lamp, s * .68, .36, 2.69);
-        box(.2, .06, .05, M.amber, s * .68, .25, 2.69);
+        headlamp(v, s * .68, .36, 2.68, .12); box(.3, .06, .05, M.amber, s * .66, .2, 2.69);
         cyl(.06, .05, M.lamp, s * .66, -.12, 2.87, Math.PI / 2);
         box(.08, .36, .06, M.red, s * .9, .3, -2.6);
         // santantônio
@@ -117,10 +112,7 @@ const SPECS = [
       box(1.5, .12, .44, M.seat, 0, .48, -.88);
       box(.2, .3, .6, M.trim, 0, .45, .1);
       // motorista
-      driverParts.push(box(.44, .5, .26, M.shirt, .42, .82, -.46));
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 10), M.skin); head.position.set(.42, 1.16, -.42); head.castShadow = true; group.add(head); driverParts.push(head);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(.125, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.trim); cap.position.set(.42, 1.19, -.42); group.add(cap); driverParts.push(cap);
-      for (const s of [1, -1]) driverParts.push(bar(M.shirt, .045, .42 + s * .21, 1.0, -.42, .42 + s * .19, .9, .14));
+      driverFigure(v, { x: .42, z: -.28, ty: .74, cap: true, arm: s => [.42 + s * .19, .9, .14] });
       // estepe na caçamba
       const spare = makeWheel(1, .41, 1.1); spare.rotation.z = Math.PI / 2; spare.position.set(0, .12, -1.55); group.add(spare);
     }
@@ -152,8 +144,7 @@ const SPECS = [
       bar(M.metal, .035, .12, -.12, .1, .16, .12, -.8);
       box(.14, .03, .5, B, 0, .12, -.85);
       const torso = box(.34, .5, .24, M.shirt, 0, .72, -.3); torso.rotation.x = .45; driverParts.push(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), M.helmet); head.position.set(0, 1.08, -.1); head.castShadow = true; v.group.add(head); driverParts.push(head);
-      driverParts.push(box(.2, .08, .04, M.dark, 0, 1.08, .04));
+      riderHelmet(v, 0, 1.08, -.1);
       for (const s of [1, -1]) {
         driverParts.push(bar(M.shirt, .045, s * .19, .9, -.18, s * .33, .72, .42));
         driverParts.push(bar(M.trim, .06, s * .13, .42, -.35, s * .2, .47, .05));
@@ -191,7 +182,7 @@ const SPECS = [
       box(.86, .03, .34, M.dark, 0, .2, .72); box(.86, .03, .4, M.dark, 0, .2, -.7);
       for (const s of [1, -1]) {
         box(.22, .035, .46, M.dark, s * .34, -.17, 0);
-        box(.13, .06, .03, M.lamp, s * .16, .05, 1.12);
+        headlamp(v, s * .16, .06, 1.12, .07);
         box(.08, .05, .03, M.red, s * .18, .04, -1.07);
         bar(M.metal, .015, s * .43, .2, .55, s * .43, .2, .9);
         bar(M.metal, .015, s * .43, .2, -.52, s * .43, .2, -.9);
@@ -201,8 +192,7 @@ const SPECS = [
       box(.34, .12, .7, M.seat, 0, .24, -.26);
       bar(M.metal, .035, .18, -.05, -.3, .24, .05, -1.0);
       const torso = box(.36, .48, .24, M.shirt, 0, .62, -.3); torso.rotation.x = .3; driverParts.push(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), M.helmet); head.position.set(0, 1.0, -.18); head.castShadow = true; v.group.add(head); driverParts.push(head);
-      driverParts.push(box(.2, .08, .04, M.dark, 0, 1.0, -.04));
+      riderHelmet(v, 0, 1.0, -.18);
       for (const s of [1, -1]) {
         driverParts.push(bar(M.shirt, .045, s * .2, .8, -.2, s * .31, .58, .44));
         driverParts.push(bar(M.trim, .06, s * .14, .36, -.32, s * .24, .5, .02));
@@ -241,12 +231,12 @@ const SPECS = [
         bar(B, .035, s * .72, .1, -1.35, s * .64, .7, -1.0);
         box(.06, .62, .08, B, s * .7, .4, -.2);
         box(.02, .5, 1.25, M.glass, s * .7, .38, -.32, v.group, false);
-        box(.14, .14, .95, B, s * .92, -.02, 1.28); box(.14, .14, .95, B, s * .92, -.02, -1.28);
+        fenderShell(v, s * .9, -.44, 1.28, .43, .26); fenderShell(v, s * .9, -.44, -1.28, .43, .26);
         box(.04, .34, .1, M.dark, s * .6, .5, -1.95);
         box(.3, .35, .03, M.dark, s * .75, -.55, -1.62); box(.3, .3, .03, M.dark, s * .75, -.55, .94);
         box(.26, .1, .03, M.lamp, s * .62, -.08, 2.02); box(.2, .1, .03, M.red, s * .62, .12, -2.16);
         box(.1, .06, .16, M.dark, s * .82, .32, .5);
-        for (const x of [.2, .55]) { const l = box(.16, .16, .05, M.lamp, s * x, .22, 1.96); }
+        for (const x of [.2, .55]) headlamp(v, s * x, .22, 1.96, .09);
         const num = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshStandardMaterial({ map: numTex('27', '#ffffff', '#111111'), roughness: .5 }));
         num.position.set(s * .9, -.2, -.15); num.rotation.y = s * Math.PI / 2; v.group.add(num);
         box(.46, .22, .6, M.seat, s * .38, -.3, -.5); box(.46, .6, .12, M.seat, s * .38, .05, -.82);
@@ -255,7 +245,7 @@ const SPECS = [
       bar(M.metal, .025, -.6, .66, -.95, .6, .66, -.95);
       box(1.5, .2, .42, M.dark, 0, -.05, .35);
       box(.34, .12, .1, M.dark, .38, .08, .5);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), M.helmet); head.position.set(.38, .42, -.58); v.group.add(head); driverParts.push(head);
+      riderHelmet(v, .38, .42, -.58, .14);
       const co = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), M.helmet); co.position.set(-.38, .4, -.6); v.group.add(co);
       driverParts.push(box(.42, .5, .26, M.shirt, .38, .02, -.62));
       box(.42, .5, .26, M.shirt, -.38, .0, -.64);
@@ -284,7 +274,8 @@ const SPECS = [
       for (const s of [1, -1]) {
         box(.03, .7, 1.3, M.glass, s * 1.2, 1.45, 2.4, v.group, false);
         box(.1, .8, .1, B, s * 1.17, 1.45, 3.3); box(.1, .8, .1, B, s * 1.17, 1.45, 1.6);
-        box(.36, .2, .04, M.lamp, s * .9, .35, 3.37);
+        headlamp(v, s * .9, .35, 3.36, .15);
+        fenderShell(v, s * 1.14, -.78, 2.1, .84, .5); fenderShell(v, s * 1.14, -.78, -1.6, .84, .5);
         box(.5, .06, 1.6, M.dark, s * 1.05, .12, -1.6);
         box(.5, .06, 1.0, M.dark, s * 1.05, .2, 2.1);
         box(.4, .5, .04, M.dark, s * 1.05, -.4, -2.45);
@@ -302,7 +293,7 @@ const SPECS = [
       box(2.4, 1.8, 3.6, red, 0, 1.0, -.6);
       box(2.42, .15, 3.62, B, 0, 1.3, -.6);
       box(2.3, .3, .35, M.dark, 0, 1.0, 3.05);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), M.helmet); head.position.set(.55, 1.62, 2.12); v.group.add(head); driverParts.push(head);
+      riderHelmet(v, .55, 1.62, 2.12);
       driverParts.push(box(.44, .55, .3, M.shirt, .55, 1.25, 2.12));
       const co = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), M.helmet); co.position.set(-.55, 1.62, 2.12); v.group.add(co);
       box(.44, .55, .3, M.shirt, -.55, 1.25, 2.12);

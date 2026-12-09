@@ -23,7 +23,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 | `mapas/` | Grade do mundo, definições dos 5 mapas, relevo, estrada, escadas, rampas, escolha do mapa. CSS: botões de escolha de mapa | `MAPDEFS`, `sample`, `gridH`, `surfColor`, `buildWorld`, `buildTerrain`, `buildRoad` |
 | `barro/` | Textura do solo e do barro | `makeGroundTex` (ponto de partida da reforma do barro) |
 | `vegetacao/` | Árvores, capim, moitas, cercas e porteira | `buildScenery` (preenche `trees[]`, usado pelo guincho e pelas colisões) |
-| `veiculos/` | Modelos 3D, rodas e pneus, os 18 veículos de fábrica e a troca de veículo | `makeWheel`, `makeVehicle`, `carBody`, `hillBike`, `cageBody`, `SPECS`, `applySpec`, `switchVehicle` |
+| `veiculos/` | Formas e materiais compartilhados (caixas arredondadas, painéis com arco de roda, verniz, vidro), modelos 3D, rodas e pneus, os 18 veículos de fábrica e a troca de veículo. Os ganchos que o código usa ficam em `makeVehicle`: pivôs e giradores das rodas (`W`), volante (`wheelSpin`, `hands`), ponteiro (`needle`), `driverParts`, `bodyMat` e as âncoras de `anchors` | `roundedBoxGeo`, `sidePanelGeo`, `paintMat`, `makeWheel`, `makeVehicle`, `driverFigure`, `fenderShell`, `headlamp`, `carBody`, `hillBike`, `cageBody`, `SPECS`, `applySpec`, `switchVehicle` |
 | `fisica/` | Estado do carro e o passo de física | `car`, `keys`, `physStep`, `resetCar`, constantes `G` e `KBS` |
 | `guincho/` | Guincho em árvores e em outros jogadores, colisão com árvores e jogadores. CSS: barra de tensão | `winch`, `findTarget`, `toggleWinch`, `winchPhys`, `treeCollide`, `playerCollide`, `updateWinch` |
 | `efeitos/` | Partículas (poeira, lama, respingos) e marcas de pneu | `emit`, `updateParticles`, `addMark` |
@@ -37,7 +37,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 
 ## Ordem de carga
 
-`nucleo/util` → `mapas/mundo` → `render/cena` e `render/graficos` → `barro/textura` → `mapas/terreno` → `vegetacao/cenario` → `fisica/constantes` → `veiculos/*` → `oficina/oficina` → `guincho/estado` → `fisica/*` → `guincho/guincho` → `audio/clique` → `efeitos/*` → `audio/audio` → `hud/volta-mapa` → `camera` → `multijogador` → `bancada/pecas` e `bancada/montagem` → `nucleo/loop` e `nucleo/entrada` → telas e ligações (`mapas/escolha`, `veiculos/troca`, `render/janela`, `render/opcoes`, `garagem`, `oficina/tela`, `bancada/tela`, `garagem/telas`) → `nucleo/inicio`. A lista exata está no fim de `index.html`.
+`nucleo/util` → `mapas/mundo` → `render/cena` e `render/graficos` → `barro/textura` → `mapas/terreno` → `vegetacao/cenario` → `fisica/constantes` → `veiculos/formas`, `veiculos/modelo`, `veiculos/especificacoes`, `veiculos/selecao` → `oficina/oficina` → `guincho/estado` → `fisica/*` → `guincho/guincho` → `audio/clique` → `efeitos/*` → `audio/audio` → `hud/volta-mapa` → `camera` → `multijogador` → `bancada/pecas` e `bancada/montagem` → `nucleo/loop` e `nucleo/entrada` → telas e ligações (`mapas/escolha`, `veiculos/troca`, `render/janela`, `render/opcoes`, `garagem`, `oficina/tela`, `bancada/tela`, `garagem/telas`) → `nucleo/inicio`. A lista exata está no fim de `index.html`.
 
 ## Dados salvos no navegador
 
