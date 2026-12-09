@@ -90,7 +90,7 @@ function makeNormalTex(scale, k) {
 const detailNormal = makeNormalTex(16, 3.2);
 const rippleTex = makeNormalTex(32, 3);
 
-// pós-processamento (só no Alto): N8AO, brilho, AgX, saturação, vinheta, grão e SMAA
+// pós-processamento (só no Alto): N8AO, brilho, AgX, saturação, contraste, vinheta, grão e SMAA
 let composer = null, n8ao = null, bloomFx = null, satFx = null, noiseFx = null;
 function buildComposer() {
   composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
