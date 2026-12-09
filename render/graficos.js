@@ -7,9 +7,9 @@ const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stri
 // hemisfério (amb em cima, ground embaixo). ex = exposição do AgX.
 // sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
-  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], amb: 0xaec3e0, ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .08, bloom: .5, lights: false },
-  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
-  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
+  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], amb: 0xaec3e0, ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .3, bloom: .5, lights: false },
+  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .32, bloom: .4, lights: false },
+  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .36, bloom: .7, lights: true }
 };
 // Níveis (tabela do plano): Alto até 1,25x de resolução (cai para 1x e depois sem N8AO se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
 const QUALITY = {
@@ -99,9 +99,10 @@ function buildComposer() {
   Object.assign(n8ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.2, intensity: 3.2, color: new THREE.Color(0, 0, 0), halfRes: true, gammaCorrection: false, aoSamples: 8, denoiseSamples: 4 });
   composer.addPass(n8ao);
   bloomFx = new PP.BloomEffect({ intensity: .4, luminanceThreshold: .9, luminanceSmoothing: .3, mipmapBlur: true, radius: .72 });
-  satFx = new PP.HueSaturationEffect({ saturation: .1 });
+  satFx = new PP.HueSaturationEffect({ saturation: .3 });
+  const contrastFx = new PP.BrightnessContrastEffect({ contrast: .1 });
   noiseFx = new PP.NoiseEffect({ premultiply: true }); noiseFx.blendMode.opacity.value = .1;
-  composer.addPass(new PP.EffectPass(camera, bloomFx, new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.AGX }), satFx,
+  composer.addPass(new PP.EffectPass(camera, bloomFx, new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.AGX }), satFx, contrastFx,
     new PP.VignetteEffect({ darkness: .5, offset: .3 }), noiseFx));
   composer.addPass(new PP.EffectPass(camera, new PP.SMAAEffect()));
 }
