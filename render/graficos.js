@@ -13,8 +13,8 @@ const TOD = {
 };
 // Níveis (tabela do plano): Alto até 1,25x de resolução (cai para 1x e depois sem N8AO se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
 const QUALITY = {
-  hi: { pixelRatio: 1.25, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
-  lo: { pixelRatio: isTouch ? 1.25 : 1, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
+  hi: { pixelRatio: 1.25, shadowSize: 2048, shadowFar: 150, post: true, tufts: 40000, tuftFar: 70, treeFar: 140, billFar: 700 },
+  lo: { pixelRatio: isTouch ? 1.25 : 1, post: false, tufts: isTouch ? 10000 : 12000, tuftFar: 40, treeFar: 90, billFar: 450 }
 };
 const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
 // farol do jogador (só no entardecer)
@@ -34,43 +34,8 @@ scene.add(sunLo, sunLo.target);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
 scene.add(hemi);
 
-// vento na vegetação
+// tempo do vento: os materiais da vegetação (vegetacao/vento.js) leem este valor
 const WIND = { value: 0 };
-function windify(mat, amp) {
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uWind = WIND;
-    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        vec3 wp0 = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-      #else
-        vec3 wp0 = vec3(0.0);
-      #endif
-      float sway = max(position.y, 0.0) * ${amp.toFixed(3)};
-      transformed.x += sin(uWind * 1.6 + wp0.x * .35 + wp0.z * .21) * sway;
-      transformed.z += cos(uWind * 1.25 + wp0.z * .31) * sway * .7;`);
-  };
-  mat.customProgramCacheKey = () => 'wind' + amp;
-  return mat;
-}
-// some com a distância (encolhendo, sem estalo) além de uFar metros da câmera; o gancho do vento é mantido
-function limitDistance(mat, far) {
-  const wind = mat.onBeforeCompile;
-  mat.onBeforeCompile = sh => {
-    wind(sh);
-    sh.uniforms.uFar = far;
-    sh.vertexShader = 'uniform float uFar;\n' + sh.vertexShader.replace('#include <project_vertex>', `
-      float dd = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
-      transformed *= 1.0 - smoothstep(uFar * .8, uFar, dd);
-      #include <project_vertex>`);
-  };
-  mat.customProgramCacheKey = () => 'windfar';
-  return mat;
-}
-const GRASS = { far: { value: 70 }, mesh: null, n: 0 };
-function applyGrass() {
-  if (!GRASS.mesh) return;
-  GRASS.mesh.count = Math.round(GRASS.n * quality().tufts); GRASS.far.value = quality().tuftFar;
-}
 // relevo fino do chão (mapa de normais) e marolas da água
 function makeNormalTex(scale, k) {
   const size = 256, c = document.createElement('canvas'); c.width = c.height = size;
@@ -127,6 +92,7 @@ function applyTime() {
   else { clearEnvironment(); hemi.color.setHex(T.amb); hemi.groundColor.setHex(T.ground); hemi.intensity = k * 3.2; }
   FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2], THREE.SRGBColorSpace);
   renderer.toneMappingExposure = T.ex;
+  VEG.fill.value = T.env * .4 * (mud ? .95 : 1);
   if (satFx) { satFx.saturation = T.sat; bloomFx.intensity = T.bloom; }
   headlight.visible = T.lights;
 }
@@ -145,10 +111,11 @@ function applyQuality() {
   if (GFX.hi) { sun.shadow.mapSize.set(q.shadowSize, q.shadowSize); sun.shadow.camera.far = q.shadowFar; }
   applyPixelRatio();
   applyTime();
-  applyGrass();
+  applyVegetation();
 }
 function gfxUpdate(dt) {
   WIND.value += dt;
+  floraUpdate(); grassUpdate();
   if (sunLo.visible) {
     // na bancada a sombra fica nela (o carro pode estar longe); o centro anda em passos de 4 m para não tremer
     const c = menu === 'build' ? BUILD.origin : car.pos;

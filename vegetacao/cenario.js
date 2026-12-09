@@ -13,58 +13,8 @@ function buildScenery() {
     }
     return n;
   };
-  const trunkG = new THREE.CylinderGeometry(.22, .38, 1, 6); trunkG.translate(0, .5, 0);
-  const araG = new THREE.ConeGeometry(1, .6, 11); araG.rotateX(Math.PI);
-  const bushyG = new THREE.IcosahedronGeometry(1, 1);
-  const trunkM = new THREE.MeshStandardMaterial({ roughness: 1,  color: 0x5b4331 });
-  const araM = windify(new THREE.MeshStandardMaterial({ color: 0x35532e, flatShading: true, roughness: .92 }), .025);
-  const leafM = windify(new THREE.MeshStandardMaterial({ color: 0x4a6a35, flatShading: true, roughness: .92 }), .035);
-  const RT = MAP.roadTrees || 0, AR = Math.round(520 * MAP.dens), BU = Math.round(1450 * MAP.dens) + RT, BS = Math.round(1900 * MAP.dens), RK = Math.round(380 * MAP.dens), PM = Math.round(900 * MAP.dens), LG = Math.round(90 * MAP.dens);
-  const trunks = new THREE.InstancedMesh(trunkG, trunkM, AR + BU);
-  const aras = new THREE.InstancedMesh(araG, araM, AR * 3);
-  const bushy = new THREE.InstancedMesh(bushyG, leafM, BU + BS + 8);
-  let ti = 0, ai = 0, bi = 0;
-  const forest = (x, z) => fbm(x * .008 + 3, z * .008 + 9, 3) > (MAP.forest !== undefined ? MAP.forest : -.16) && slopeAt(x, z) < 1.0;
-  place(AR, RW + 5, forest, (x, z) => {
-    const h = 13 + rand() * 8, y = gridH(x, z) - .2, r = 4 + rand() * 2.2;
-    dummy.position.set(x, y, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(.9 + rand() * .3, h, .9 + rand() * .3);
-    dummy.updateMatrix(); trunks.setMatrixAt(ti++, dummy.matrix); trees.push({ x, y, z });
-    col.setHSL(.26 + rand() * .05, .3 + rand() * .18, .19 + rand() * .1, THREE.SRGBColorSpace);
-    dummy.scale.set(r, 1.8, r); dummy.position.y = y + h + .2; dummy.updateMatrix(); aras.setMatrixAt(ai, dummy.matrix); aras.setColorAt(ai++, col);
-    dummy.scale.set(r * .72, 1.5, r * .72); dummy.position.y = y + h - 1.6; dummy.updateMatrix(); aras.setMatrixAt(ai, dummy.matrix); aras.setColorAt(ai++, col);
-    dummy.scale.set(r * .45, 1.2, r * .45); dummy.position.y = y + h - 3.1; dummy.updateMatrix(); aras.setMatrixAt(ai, dummy.matrix); aras.setColorAt(ai++, col);
-  });
-  const bushyAt = (x, z) => {
-    const h = 3 + rand() * 3, y = gridH(x, z) - .2, r = 2.6 + rand() * 2;
-    dummy.position.set(x, y, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(1, h, 1);
-    dummy.updateMatrix(); trunks.setMatrixAt(ti++, dummy.matrix); trees.push({ x, y, z });
-    dummy.position.y = y + h + r * .55; dummy.scale.set(r, r * (.7 + rand() * .3), r * (.9 + rand() * .2)); dummy.updateMatrix();
-    bushy.setMatrixAt(bi, dummy.matrix); col.setHSL(.24 + rand() * .06, .35 + rand() * .15, .28 + rand() * .1, THREE.SRGBColorSpace); bushy.setColorAt(bi++, col);
-  };
-  place(BU - RT, RW + 3.2, forest, bushyAt);
-  for (let k = 0, tries = 0; k < RT && tries < RT * 20; tries++) {
-    const s0 = rand() * L, side = rand() < .5 ? -1 : 1, lat = side * (RW + 2.4 + rand() * 13), f0 = roadFrame(s0, {});
-    const x = f0.x - f0.tz * lat, z = f0.z + f0.tx * lat;
-    if (gd[Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)] < RW + 2) continue;
-    bushyAt(x, z); k++;
-  }
-  place(Math.round(BS * .55), RW + 2.6, (x, z) => slopeAt(x, z) < 1, (x, z) => {
-    const r = .6 + rand() * 1.2;
-    dummy.position.set(x, gridH(x, z) + r * .2, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(r * 1.3, r * .8, r);
-    dummy.updateMatrix(); bushy.setMatrixAt(bi, dummy.matrix); col.setHSL(.2 + rand() * .08, .3 + rand() * .2, .3 + rand() * .1, THREE.SRGBColorSpace); bushy.setColorAt(bi++, col);
-  });
-  // moitas na beira da estrada
-  for (let k = 0, tries = 0, want = Math.round(BS * .45); k < want && tries < want * 12; tries++) {
-    const s0 = rand() * L, side = rand() < .5 ? -1 : 1, lat = side * (RW + 1.6 + Math.pow(rand(), 1.4) * 22), f0 = roadFrame(s0, {});
-    const x = f0.x - f0.tz * lat + (rand() - .5) * 2, z = f0.z + f0.tx * lat + (rand() - .5) * 2;
-    sample(x, z); if (S.d < 6 || S.pud >= 0) continue;
-    const r = .5 + rand() * 1.3;
-    dummy.position.set(x, S.h + r * .18, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(r * 1.4, r * (.7 + rand() * .5), r * 1.1);
-    dummy.updateMatrix(); bushy.setMatrixAt(bi, dummy.matrix);
-    col.setHSL(.22 + rand() * .08, .32 + rand() * .2, .26 + rand() * .12, THREE.SRGBColorSpace); bushy.setColorAt(bi++, col); k++;
-  }
-  trunks.count = ti; aras.count = ai; bushy.count = bi;
-  for (const m of [trunks, aras, bushy]) { m.castShadow = true; m.receiveShadow = true; world.add(m); }
+  const PM = Math.round(900 * MAP.dens), RK = Math.round(380 * MAP.dens), LG = Math.round(90 * MAP.dens);
+  buildFlora(place);
 
   const rockM = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: .92 });
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockM, RK);
@@ -87,40 +37,8 @@ function buildScenery() {
   });
   logs.count = ln; logs.castShadow = true; logs.receiveShadow = true; world.add(logs);
 
-  // Tufos de capim
-  const tc = document.createElement('canvas'); tc.width = 64; tc.height = 64;
-  const tx = tc.getContext('2d');
-  for (let i = 0; i < 22; i++) {
-    const bx = 6 + rand() * 52, lean = (rand() - .5) * 26, top = 4 + rand() * 26;
-    tx.strokeStyle = `hsl(${70 + rand() * 25},${30 + rand() * 25}%,${38 + rand() * 25}%)`; tx.lineWidth = 1.5 + rand() * 1.5;
-    tx.beginPath(); tx.moveTo(bx, 64); tx.quadraticCurveTo(bx + lean * .3, 36, bx + lean, top); tx.stroke();
-  }
-  const tuftTex = canvasTex(tc);
-  const tg = new THREE.BufferGeometry();
-  tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, 0, 0, -.5, 0, 0, .5, 0, 1, .5, 0, 1, -.5]), 3));
-  tg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), 2));
-  tg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
-  tg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6]);
-  const TC = Math.round((isTouch ? 15000 : 40000) * MAP.tuft);
-  const tufts = new THREE.InstancedMesh(tg, limitDistance(windify(new THREE.MeshStandardMaterial({ roughness: 1,  map: tuftTex, alphaTest: .4 }), .13), GRASS.far), TC);
+  grassRebuild();
   const fr = {};
-  let tn = 0;
-  for (let i = 0; i < TC; i++) {
-    let x, z;
-    if (i < TC * .7) {
-      const s = rand() * L; roadFrame(s, fr);
-      const lat = (rand() < .5 ? -1 : 1) * (RW * 1.15 + Math.pow(rand(), 1.6) * 34);
-      x = fr.x - fr.tz * lat + (rand() - .5) * .8; z = fr.z + fr.tx * lat + (rand() - .5) * .8;
-    } else { x = (rand() * 2 - 1) * (HALF - 30); z = (rand() * 2 - 1) * (HALF - 30); }
-    sample(x, z);
-    if (S.d < RW * 1.12 || S.pud >= 0 || S.bog > .25 || onTrail(x, z, 7)) continue;
-    const tall = rand() < .22;
-    const sc = (tall ? 1.0 + rand() * .7 : .5 + rand() * .6);
-    dummy.position.set(x, S.h - .03, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(sc * 1.2, sc * (.7 + rand() * .5), sc * 1.2);
-    dummy.updateMatrix(); tufts.setMatrixAt(tn, dummy.matrix);
-    col.setHSL(.17 + rand() * .1, .18 + rand() * .25, (MAP.mud ? .38 : .5) + rand() * .3, THREE.SRGBColorSpace); tufts.setColorAt(tn++, col);
-  }
-  GRASS.mesh = tufts; GRASS.n = tn; applyGrass(); tufts.receiveShadow = true; world.add(tufts);
 
   if (MAP.mist) {
     const mc = document.createElement('canvas'); mc.width = mc.height = 128;
