@@ -13,8 +13,8 @@ function makePuddleMaterial() {
       diffuseColor.a = (1.0 - smoothstep(.62, 1.0, pr)) * mix(.78, .99, pdeep);`);
   };
   mat.customProgramCacheKey = () => 'puddle';
-  PUDDLE_ENV.push(mat);
-  if (envRT) mat.envMap = envRT.texture;
+  PUDDLE_ENV.length = 0; PUDDLE_ENV.push(mat);
+  if (envRT) syncPuddleEnv();
   return mat;
 }
 // profundidade da poça: nível da água menos o chão no centro, em metros (rasa 0, funda 1 a partir de ~.9 m)
