@@ -22,12 +22,12 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 | `nucleo/` | Utilidades, loop principal, entrada, telas e partida do jogo. CSS: variáveis, tela de título, botões, cartões compartilhados | `$`, `clamp`, `lerp`, `hash`, `fbm`, `rand`, `frame`, teclado e toque (`keyMap`), `inicio.js` |
 | `render/` | Renderizador three.js, cena, céu, luzes, hora do dia, pós-processamento, janela e opções gráficas | `renderer`, `scene`, `camera`, `GFX`, `TOD`, `renderFrame`, `applyTime`, `windify`, `onResize` |
 | `mapas/` | Grade do mundo, definições dos 5 mapas, relevo, estrada, escadas, rampas, escolha do mapa. CSS: botões de escolha de mapa | `MAPDEFS`, `sample`, `gridH`, `surfColor`, `buildWorld`, `buildTerrain`, `buildRoad` |
-| `barro/` | Textura do solo e do barro | `makeGroundTex` (ponto de partida da reforma do barro) |
+| `barro/` | Chão e barro: texturas CC0 embutidas, mistura por altura, poças, barro no veículo | `GROUND_B64` (`texturas.js`), `groundMix` (pesos por ponto), `makeGroundMaterial`, `makePuddleMaterial`, `mudify`, `setVehicleMud` |
 | `vegetacao/` | Árvores e arbustos gerados em código (10 espécies do interior gaúcho), capim em tufos que segue a câmera, vento com sombras, cartões de longe, pedras, cercas e porteira | `buildScenery`, `SPECIES`, `buildFlora`, `floraUpdate`, `grassRebuild`, `grassUpdate`, `VEG`; `trees[]` (`{x,y,z,r,sp}`) continua servindo ao guincho e às colisões |
 | `veiculos/` | Formas e materiais compartilhados (caixas arredondadas, painéis com arco de roda, verniz, vidro), modelos 3D, rodas e pneus, os 18 veículos de fábrica e a troca de veículo. Os ganchos que o código usa ficam em `makeVehicle`: pivôs e giradores das rodas (`W`), volante (`wheelSpin`, `hands`), ponteiro (`needle`), `driverParts`, `bodyMat` e as âncoras de `anchors` | `roundedBoxGeo`, `sidePanelGeo`, `paintMat`, `makeWheel`, `makeVehicle`, `driverFigure`, `fenderShell`, `headlamp`, `carBody`, `hillBike`, `cageBody`, `SPECS`, `applySpec`, `switchVehicle` |
 | `fisica/` | Estado do carro e o passo de física | `car`, `keys`, `physStep`, `resetCar`, constantes `G` e `KBS` |
 | `guincho/` | Guincho em árvores e em outros jogadores, colisão com árvores e jogadores. CSS: barra de tensão | `winch`, `findTarget`, `toggleWinch`, `winchPhys`, `treeCollide`, `playerCollide`, `updateWinch` |
-| `efeitos/` | Partículas (poeira, lama, respingos) e marcas de pneu | `emit`, `updateParticles`, `addMark` |
+| `efeitos/` | Partículas (poeira, lama, respingos), torrões de barro em malha e marcas de pneu | `emit`, `updateParticles`, `emitClump`, `updateClumps`, `addMark` |
 | `audio/` | Motor, respingos e cliques | `initAudio`, `updateAudio`, `splashSound`, `clickSound` |
 | `camera/` | Câmera de corrida e câmera dos menus | `updateCamera`, `menuCam`, `camMode` |
 | `hud/` | Velocímetro, volta, minimapa, superfície, controles de toque. CSS: todo o HUD | `lap`, `buildMap`, `drawMap`, `loadBest` |

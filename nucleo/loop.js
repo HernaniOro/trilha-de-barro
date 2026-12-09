@@ -59,6 +59,8 @@ function frame(now) {
           const dir = w.spin !== 0 ? Math.sign(w.spin) : sgn;
           emit(w.hp.x - w.wf.x * dir * .4, w.hp.y + .15, w.hp.z - w.wf.z * dir * .4,
             -w.wf.x * dir * th + (Math.random() - .5) * 2 + car.vel.x * .5, 1.5 + Math.random() * 3 + th * .3, -w.wf.z * dir * th + (Math.random() - .5) * 2 + car.vel.z * .5, 1, w.hp.y - .05);
+          if (Math.random() < .35) emitClump(w.hp.x - w.wf.x * dir * .4, w.hp.y + .2, w.hp.z - w.wf.z * dir * .4,
+            -w.wf.x * dir * th * 1.1 + (Math.random() - .5) * 3 + car.vel.x * .6, 2 + Math.random() * 3.5 + th * .35, -w.wf.z * dir * th * 1.1 + (Math.random() - .5) * 3 + car.vel.z * .6);
         }
         car.dirt = Math.min(1, car.dirt + (avl + Math.abs(w.spin) * 8) * w.mud * .0012 * dt * 60 / 60);
       } else if (avl > 4 && (!w.front || w.d > 5.5)) {
@@ -69,10 +71,12 @@ function frame(now) {
     }
     w.wasWet = w.water > 0;
   }
-  car.dirt = Math.max(0, car.dirt - dt * .0015);
-  veh.bodyMat.color.copy(veh.clean).lerp(veh.mud, car.dirt * .75);
+  car.dirt = Math.max(0, car.dirt - dt * (wet ? .03 : .0015));
+  // molhado: o barro fica brilhante enquanto o carro anda em barro ou água e seca em ~1 min
+  car.wet = clamp(car.wet + (wet || mudSum > 0 ? dt * .8 : -dt * .018), 0, 1);
+  setVehicleMud(veh, car.dirt, car.wet, car.pos.y - .6);
   for (const m of mistParts) { m.rotation.y += dt * .015; m.position.y += Math.sin(nowS * .3 + m.position.x) * dt * .06; }
-  updateParticles(dt);
+  updateParticles(dt); updateClumps(dt);
   updateCamera(dt);
   updateWinch(dt);
   mpUpdate(dt);

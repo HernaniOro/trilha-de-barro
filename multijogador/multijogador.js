@@ -93,7 +93,7 @@ function mpHandle(m) {
       p.buf.push(st);
       while (p.buf.length > 30) p.buf.shift();
       p.b = st; p.lap = a[10]; p.prog = a[11];
-      if (p.v.bodyMat) p.v.bodyMat.color.copy(p.v.clean).lerp(p.v.mud, clamp(a[12] || 0, 0, 1) * .75);
+      p.dirt = clamp(a[12] || 0, 0, 1);
       const target = now - MP.delay;
       if (!MP.clock || Math.abs(MP.clock - target) > 600) MP.clock = target;   // primeira vez ou travou
     }
@@ -151,7 +151,7 @@ function mpUpdate(dt) {
       p.vis.lerp(_mpv, 1 - Math.exp(-dt * 16));
       p.visQ.slerp(_mpq, 1 - Math.exp(-dt * 16));
     }
-    p.v.group.position.copy(p.vis);
+    p.v.group.position.copy(p.vis); setVehicleMud(p.v, p.dirt || 0, .4, p.vis.y - .6);
     p.v.group.quaternion.copy(p.visQ);
     p.rot += p.sp / p.v.spec.rad * dt;
     for (const w of p.v.W) {

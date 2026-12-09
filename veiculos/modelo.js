@@ -176,7 +176,9 @@ function makeVehicle(spec) {
     c.castShadow = true; body.add(c); return c;
   };
   const driverParts = [];
-  const v = { spec, group: body, bodyMat, M, box, cyl, bar, driverParts, clean: new THREE.Color(spec.color), mud: new THREE.Color(0x5a3a24) };
+  const mudU = newMudState();
+  for (const m of [bodyMat, M.dark, M.trim, M.metal]) mudify(m, mudU);
+  const v = { spec, mudU, group: body, bodyMat, M, box, cyl, bar, driverParts, clean: new THREE.Color(spec.color), mud: new THREE.Color(0x5a3a24) };
   spec.build(v);
   addKit(v, spec);
   addParts(v, spec);

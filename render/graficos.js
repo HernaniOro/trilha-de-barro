@@ -88,8 +88,8 @@ function applyTime() {
   }
   envGround.material.color.setHex(T.ground);
   const k = T.env * (mud ? .95 : 1);
-  if (GFX.hi) { updateEnvironment(); scene.environmentIntensity = k; hemi.intensity = 0; }
-  else { clearEnvironment(); hemi.color.setHex(T.amb); hemi.groundColor.setHex(T.ground); hemi.intensity = k * 3.2; }
+  if (GFX.hi) { scene.environmentIntensity = k; updateEnvironment(); hemi.intensity = 0; }
+  else { scene.environmentIntensity = k; clearEnvironment(); hemi.color.setHex(T.amb); hemi.groundColor.setHex(T.ground); hemi.intensity = k * 3.2; }
   FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2], THREE.SRGBColorSpace);
   renderer.toneMappingExposure = T.ex;
   VEG.fill.value = T.env * .4 * (mud ? .95 : 1);
