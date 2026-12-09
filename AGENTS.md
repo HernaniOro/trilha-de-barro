@@ -10,7 +10,7 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 - Cada pasta tem o seu CSS: `<pasta>/<pasta>.css` (base) e, quando existe, `<pasta>/<pasta>-tema.css` (tema "cockpit de rali"). Todos os `.css` base são ligados antes de todos os `-tema.css`, porque o tema sobrescreve o base; mantenha essa ordem ao adicionar regras.
 - Cores são escritas em sRGB: `Color.setRGB`/`setHSL` com `THREE.SRGBColorSpace` e texturas de canvas por `canvasTex` (`nucleo/util.js`). Só mapas de normais ficam fora (dados, não cor).
 - A névoa é aplicada no trecho `tonemapping_fragment` (o `fog_fragment` do three.js é vazio, em `render/cena.js`): um shader próprio com névoa precisa incluir `#include <tonemapping_fragment>`.
-- Materiais com sombra usam `MeshStandardMaterial`; o sol é um `SunLight` em cascata no Alto (`sun`) e um `DirectionalLight` de uma sombra que segue o carro no Leve (`sunLo`), ambos em `render/graficos.js`; nenhum exige configuração por material.
+- Materiais com sombra usam `MeshStandardMaterial`; o sol é um `SunLight` em cascata no Alto (`sun`) e um `DirectionalLight` de uma sombra que segue o carro no Leve (`sunLo`), ambos em `render/graficos.js`; nenhum exige configuração por material. O céu do mapa de ambiente (`envSky`) não tem disco do sol: com ele, o ambiente iluminaria sem sombra e apagaria as sombras do Alto.
 - Cada arquivo começa com `'use strict';`.
 - Para testar: abra `index.html` por dois cliques e rode `npm start`; os dois caminhos precisam funcionar, sem erros no console, nos 5 mapas.
 

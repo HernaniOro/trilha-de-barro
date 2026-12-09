@@ -49,6 +49,8 @@ scene.add(sky);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 const envSky = makeSky(1000); envScene.add(envSky);
+// o disco do sol no mapa de ambiente iluminaria sem sombra e apagaria as sombras do SunLight
+envSky.material.uniforms.showSunDisc.value = 0;
 const envGround = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a5238, side: THREE.BackSide }));
 envScene.add(envGround);
 let envRT = null;
