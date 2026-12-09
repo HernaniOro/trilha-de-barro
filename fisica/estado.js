@@ -1,5 +1,5 @@
 'use strict';
-const car = { pos: new V3(), vel: new V3(), q: new THREE.Quaternion(), w: new V3(), steer: 0, steerIn: 0, drive: 0, dirt: 0, upside: 0, scrape: 0 };
+const car = { pos: new V3(), vel: new V3(), q: new THREE.Quaternion(), w: new V3(), steer: 0, steerIn: 0, drive: 0, dirt: 0, wet: 0, upside: 0, scrape: 0 };
 const keys = { winch: false, gas: false, brake: false, left: false, right: false, hand: false };
 
 const _up = new V3(), _fw = new V3(), _rt = new V3(), _F = new V3(), _T = new V3(), _mp = new V3(), _r = new V3(), _r2 = new V3();

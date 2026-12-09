@@ -1,13 +1,14 @@
 'use strict';
 function buildTerrain() {
   const step = Math.max(1, Math.round(2 / CELL)), NT = Math.floor((N - 1) / step) + 1;
-  const pos = new Float32Array(NT * NT * 3), col = new Float32Array(NT * NT * 3), uv = new Float32Array(NT * NT * 2);
+  const pos = new Float32Array(NT * NT * 3), col = new Float32Array(NT * NT * 3), uv = new Float32Array(NT * NT * 2), mixw = new Float32Array(NT * NT * 4);
   const c = new THREE.Color();
   for (let j = 0; j < NT; j++) for (let i = 0; i < NT; i++) {
     const gi = i * step, gj = j * step, idx = gj * N + gi, k = j * NT + i;
     const x = gi * CELL - HALF, z = gj * CELL - HALF, d = gd[idx];
-    pos[k * 3] = x; pos[k * 3 + 1] = hf[idx] - .5 * (1 - sstep(RW * 1.2, RW * 1.63, d)); pos[k * 3 + 2] = z;
-    surfColor(x, z, c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+    surfColor(x, z, c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; groundMix(x, z, mixw, k * 4);
+    // abaixo da estrada também nas cavas das poças e no atoleiro (S.h é o chão de sample), senão o terreno tapa a estrada
+    pos[k * 3] = x; pos[k * 3 + 1] = d < 10 ? Math.min(hf[idx] - .5 * (1 - sstep(RW * 1.2, RW * 1.63, d)), S.h - .1) : S.h; pos[k * 3 + 2] = z;
     uv[k * 2] = x * .25; uv[k * 2 + 1] = z * .25;
   }
   const ind = new Uint32Array((NT - 1) * (NT - 1) * 6); let p = 0;
@@ -19,9 +20,10 @@ function buildTerrain() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('mixw', new THREE.BufferAttribute(mixw, 4));
   g.setIndex(new THREE.BufferAttribute(ind, 1));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.45, .45), roughness: MAP.mud ? .62 : .88 }));
+  const m = new THREE.Mesh(g, makeGroundMaterial());
   m.receiveShadow = true; world.add(m);
 }
 
@@ -34,7 +36,7 @@ function roadFrame(s, o) {
 
 function buildRoad() {
   const LAT = 9, STEP_L = .5, COLS = LAT * 2 / STEP_L + 1, ROWS = Math.floor(L / .6);
-  const pos = new Float32Array(ROWS * COLS * 3), col = new Float32Array(ROWS * COLS * 3), uv = new Float32Array(ROWS * COLS * 2);
+  const pos = new Float32Array(ROWS * COLS * 3), col = new Float32Array(ROWS * COLS * 3), uv = new Float32Array(ROWS * COLS * 2), mixw = new Float32Array(ROWS * COLS * 4);
   const c = new THREE.Color(), fr = {};
   for (let r = 0; r < ROWS; r++) {
     const s = r * L / ROWS; roadFrame(s, fr);
@@ -42,7 +44,7 @@ function buildRoad() {
     for (let q = 0; q < COLS; q++) {
       const lat = -LAT + q * STEP_L, x = fr.x + sx * lat, z = fr.z + sz * lat, k = r * COLS + q;
       pos[k * 3] = x; pos[k * 3 + 1] = sample(x, z).h + .02; pos[k * 3 + 2] = z;
-      surfColor(x, z, c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      surfColor(x, z, c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; groundMix(x, z, mixw, k * 4);
       uv[k * 2] = lat * .25; uv[k * 2 + 1] = s * .25;
     }
   }
@@ -58,18 +60,19 @@ function buildRoad() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('mixw', new THREE.BufferAttribute(mixw, 4));
   g.setIndex(new THREE.BufferAttribute(ind, 1));
   g.computeVertexNormals();
   const n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, normalMap: detailNormal, normalScale: new THREE.Vector2(.55, .55), roughness: MAP.mud ? .62 : .88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const m = new THREE.Mesh(g, makeGroundMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   m.receiveShadow = true; world.add(m);
 
-  const wm = new THREE.MeshStandardMaterial({ color: MAP.mud ? 0x4a3826 : 0x5e4630, roughness: .06, metalness: 0, normalMap: rippleTex, normalScale: new THREE.Vector2(.35, .35), transparent: true, opacity: .9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const cg = new THREE.CircleGeometry(1, 36); cg.rotateX(-Math.PI / 2);
+  const wm = makePuddleMaterial();
   for (const pd of puddles) {
     roadFrame(pd.s, fr);
-    const w = new THREE.Mesh(cg, wm);
-    w.position.set(fr.x - fr.tz * pd.off, pd.y, fr.z + fr.tx * pd.off);
+    const px = fr.x - fr.tz * pd.off, pz = fr.z + fr.tx * pd.off;
+    const w = new THREE.Mesh(puddleGeometry(pd, pd.y - sample(px, pz).h), wm);
+    w.position.set(px, pd.y, pz);
     w.rotation.y = Math.atan2(fr.tx, fr.tz);
     w.scale.set(pd.w * 1.25, 1, pd.len * 1.25);
     w.receiveShadow = true; world.add(w);

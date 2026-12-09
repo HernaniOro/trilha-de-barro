@@ -54,13 +54,21 @@ envSky.material.uniforms.showSunDisc.value = 0;
 const envGround = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a5238, side: THREE.BackSide }));
 envScene.add(envGround);
 let envRT = null;
+const PUDDLE_ENV = [];
 function updateEnvironment() {
   envSky.material.uniforms.sunPosition.value.copy(SUN);
   if (envRT) envRT.dispose();
   envRT = pmrem.fromScene(envScene, 0, 1, 2000);
   scene.environment = envRT.texture;
+  syncPuddleEnv();
 }
+// No Leve não há luz de ambiente do céu, mas as poças ainda refletem o céu: guardam o mapa só para elas.
 function clearEnvironment() {
-  if (envRT) { envRT.dispose(); envRT = null; }
   scene.environment = null;
+  if (envRT) envRT.dispose();
+  envRT = pmrem.fromScene(envScene, 0, 1, 2000);
+  syncPuddleEnv();
+}
+function syncPuddleEnv() {
+  for (const m of PUDDLE_ENV) { m.envMap = envRT.texture; m.envMapIntensity = scene.environmentIntensity * 1.1; m.needsUpdate = true; }
 }
