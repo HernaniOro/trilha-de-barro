@@ -1,12 +1,16 @@
 # Trilha de Barro 2: guia para quem mexe no código
 
-Jogo 3D de off-road no navegador (three.js r128 por CDN), sem etapa de build. `index.html` só tem a página e a ordem de carga; o código mora em 16 pastas, uma por feature. `server.js` (servidor HTTP + WebSocket da rede local) fica na raiz.
+Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr), sem etapa de build. `index.html` só tem a página, o import map e a lista de carga; o código mora em 16 pastas, uma por feature. `server.js` (servidor HTTP + WebSocket da rede local) fica na raiz.
 
 ## Regras
 
-- Os arquivos são scripts clássicos (`<script src>`), não módulos: o jogo precisa abrir por dois cliques em `file://`, onde módulos locais são bloqueados. Todos compartilham o escopo global do script (`const`, `let` e `function` do topo são vistos por todas as pastas).
-- **A ordem das tags `<script>` em `index.html` é a ordem de execução.** O que roda na carga só pode usar o que veio antes; funções chamadas depois da carga podem usar qualquer arquivo. Ao criar um arquivo, inclua a tag na posição certa.
+- Os arquivos das pastas são scripts clássicos, não módulos: o jogo precisa abrir por dois cliques em `file://`, onde módulos locais são bloqueados. Todos compartilham o escopo global do script (`const`, `let` e `function` do topo são vistos por todas as pastas).
+- `index.html` tem um import map (three, postprocessing 6.39.6, n8ao 2.1.1) e um único módulo inline, que importa as bibliotecas, expõe `THREE` e `LIBS` (`Sky`, `SunLight`, `PP`, `N8AOPostPass`) como globais e carrega os scripts clássicos na ordem da lista `SCRIPTS`. Módulos locais não funcionam em `file://`; este inline e os do CDN funcionam.
+- **A ordem da lista `SCRIPTS` em `index.html` é a ordem de execução.** O que roda na carga só pode usar o que veio antes; funções chamadas depois da carga podem usar qualquer arquivo. Ao criar um arquivo, inclua o arquivo na posição certa da lista.
 - Cada pasta tem o seu CSS: `<pasta>/<pasta>.css` (base) e, quando existe, `<pasta>/<pasta>-tema.css` (tema "cockpit de rali"). Todos os `.css` base são ligados antes de todos os `-tema.css`, porque o tema sobrescreve o base; mantenha essa ordem ao adicionar regras.
+- Cores são escritas em sRGB: `Color.setRGB`/`setHSL` com `THREE.SRGBColorSpace` e texturas de canvas por `canvasTex` (`nucleo/util.js`). Só mapas de normais ficam fora (dados, não cor).
+- A névoa é aplicada no trecho `tonemapping_fragment` (o `fog_fragment` do three.js é vazio, em `render/cena.js`): um shader próprio com névoa precisa incluir `#include <tonemapping_fragment>`.
+- Materiais com sombra usam `MeshStandardMaterial`; o sol é um `SunLight` em cascata no Alto (`sun`) e um `DirectionalLight` de uma sombra que segue o carro no Leve (`sunLo`), ambos em `render/graficos.js`; nenhum exige configuração por material. O céu do mapa de ambiente (`envSky`) não tem disco do sol: com ele, o ambiente iluminaria sem sombra e apagaria as sombras do Alto.
 - Cada arquivo começa com `'use strict';`.
 - Para testar: abra `index.html` por dois cliques e rode `npm start`; os dois caminhos precisam funcionar, sem erros no console, nos 5 mapas.
 

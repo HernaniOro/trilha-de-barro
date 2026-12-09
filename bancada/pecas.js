@@ -82,7 +82,7 @@ function carbonTex() {
     const on = (i + j) % 2 === 0; x.fillStyle = on ? '#2a2c30' : '#16171a'; x.fillRect(i * 8, j * 8, 8, 8);
     x.fillStyle = on ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.03)'; x.fillRect(i * 8, j * 8, 8, 3);
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 6); return t;
+  const t = canvasTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 6); return t;
 }
 const CAGE_MAT = {
   gaiola: PM.tubo, santantonio: PM.tubo, gaiolaTeto: PM.tubo,

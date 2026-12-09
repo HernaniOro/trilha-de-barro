@@ -213,7 +213,7 @@ function surfColor(x, z, out) {
     dr = lerp(dr, .25, mudv); dg = lerp(dg, .145, mudv); db = lerp(db, .09, mudv);
     r = lerp(r, dr, roadMask); g = lerp(g, dg, roadMask); b = lerp(b, db, roadMask);
   }
-  out.setRGB(r, g, b);
+  out.setRGB(r, g, b, THREE.SRGBColorSpace);
 }
 
 function buildWorld() {

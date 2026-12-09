@@ -11,8 +11,8 @@ function buildBay() {
     cc.fillStyle = '#2a2622'; cc.fillRect(0, 0, 256, 256);
     cc.strokeStyle = '#4e463c'; cc.lineWidth = 2;
     for (let i = 0; i <= 8; i++) { const q = i * 32; cc.beginPath(); cc.moveTo(q, 0); cc.lineTo(q, 256); cc.moveTo(0, q); cc.lineTo(256, q); cc.stroke(); }
-    const tx = new THREE.CanvasTexture(cv);
-    BUILD.floor = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tx }));
+    const tx = canvasTex(cv);
+    BUILD.floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ roughness: 1,  map: tx }));
     BUILD.group.add(BUILD.floor);
     BUILD.holder = new THREE.Group(); BUILD.group.add(BUILD.holder);
   }

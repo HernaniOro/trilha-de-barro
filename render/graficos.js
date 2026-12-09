@@ -1,16 +1,38 @@
 'use strict';
-/* ---------- Gráficos 2.0: pós-processamento, hora do dia, vento e água ---------- */
+/* ---------- Gráficos: hora do dia, níveis de qualidade, pós-processamento, vento e água ---------- */
 const GFX = { hi: !isTouch, tod: 'dia', t: 0, water: null };
 try { Object.assign(GFX, JSON.parse(localStorage.getItem('trilha-barro-gfx') || '{}')); } catch (e) { }
 const saveGfx = () => { try { localStorage.setItem('trilha-barro-gfx', JSON.stringify({ hi: GFX.hi, tod: GFX.tod })); } catch (e) { } };
+// Luzes em unidades físicas (sol em lux relativos). Ambiente: no Alto vem do céu (mapa de ambiente); no Leve vem da luz de
+// hemisfério (amb em cima, ground embaixo). ex = exposição do AgX.
+// sky: [turbidez, rayleigh, mie, mieG]; tint multiplica a cor da névoa de cada mapa (sRGB).
 const TOD = {
-  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: .95, hs: 0xb9d0e8, hg: 0x5d4a36, hi: .6, tint: [.97, 1.0, 1.06], g: [1.03, 1.06, 1.07, .03, .06], lights: false },
-  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 1.02, hs: 0xc4d8ea, hg: 0x6a5238, hi: .62, tint: [1, 1, 1], g: [1.0, 1.1, 1.08, .03, .03], lights: false },
-  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 1.12, hs: 0x9aa0c0, hg: 0x5a3c28, hi: .6, tint: [1.14, .86, .72], g: [1.1, 1.12, 1.06, .1, .07], lights: true }
+  manha: { n: 'Manhã', sun: [-.62, .36, .45], sunC: 0xffdcb4, sunI: 2.6, env: .28, ex: .9, sky: [5, 1.6, .006, .8], amb: 0xaec3e0, ground: 0x5d4a36, tint: [.97, 1.0, 1.06], sat: .3, bloom: .5, lights: false },
+  dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .32, bloom: .4, lights: false },
+  tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .36, bloom: .7, lights: true }
 };
+// Níveis (tabela do plano): Alto até 1,25x de resolução (cai para 1x e depois sem N8AO se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
+const QUALITY = {
+  hi: { pixelRatio: 1.25, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
+  lo: { pixelRatio: isTouch ? 1.25 : 1, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
+};
+const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
 // farol do jogador (só no entardecer)
-const headlight = new THREE.SpotLight(0xfff1c8, 2.4, 70, .55, .55, 1.3);
+const headlight = new THREE.SpotLight(0xfff1c8, 900, 70, .55, .55, 1.5);
 const headTarget = new THREE.Object3D(); scene.add(headlight, headTarget); headlight.target = headTarget; headlight.visible = false;
+
+// sol com sombras em cascata (2 cascatas, reajustadas à câmera a cada quadro pela própria luz)
+const sun = new SunLight(0xffffff, 1);
+sun.castShadow = true; sun.shadow.bias = -.0003; sun.shadow.normalBias = .06;
+scene.add(sun);
+// Leve: uma só sombra de 1024, só perto do carro (como antes do r187); o Alto usa o SunLight em cascata
+const sunLo = new THREE.DirectionalLight(0xffffff, 1);
+sunLo.castShadow = true; sunLo.shadow.mapSize.set(1024, 1024); sunLo.shadow.bias = -.0003; sunLo.shadow.normalBias = .06;
+Object.assign(sunLo.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 220 });
+scene.add(sunLo, sunLo.target);
+// luz ambiente do Leve: hemisfério no lugar do mapa de ambiente do céu (que só o Alto calcula)
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
+scene.add(hemi);
 
 // vento na vegetação
 const WIND = { value: 0 };
@@ -29,6 +51,25 @@ function windify(mat, amp) {
   };
   mat.customProgramCacheKey = () => 'wind' + amp;
   return mat;
+}
+// some com a distância (encolhendo, sem estalo) além de uFar metros da câmera; o gancho do vento é mantido
+function limitDistance(mat, far) {
+  const wind = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    wind(sh);
+    sh.uniforms.uFar = far;
+    sh.vertexShader = 'uniform float uFar;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      float dd = distance(cameraPosition, (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+      transformed *= 1.0 - smoothstep(uFar * .8, uFar, dd);
+      #include <project_vertex>`);
+  };
+  mat.customProgramCacheKey = () => 'windfar';
+  return mat;
+}
+const GRASS = { far: { value: 70 }, mesh: null, n: 0 };
+function applyGrass() {
+  if (!GRASS.mesh) return;
+  GRASS.mesh.count = Math.round(GRASS.n * quality().tufts); GRASS.far.value = quality().tuftFar;
 }
 // relevo fino do chão (mapa de normais) e marolas da água
 function makeNormalTex(scale, k) {
@@ -49,69 +90,79 @@ function makeNormalTex(scale, k) {
 const detailNormal = makeNormalTex(16, 3.2);
 const rippleTex = makeNormalTex(32, 3);
 
-// pós-processamento: brilho, gradação de cor, vinheta e grão
-const isGL2 = renderer.capabilities.isWebGL2;
-const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), postScene = new THREE.Scene();
-const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); postQuad.frustumCulled = false; postScene.add(postQuad);
-let rtMain = null, rtA = null, rtB = null, blurW = 0, blurH = 0;
-const VQ = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const brightMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, th: { value: .7 } }, vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: 'uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(max(c.r, c.g), c.b); gl_FragColor = vec4(c * smoothstep(th, th + .3, l), 1.); }' });
-const blurMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: `uniform sampler2D t; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
-    c += texture2D(t, vUv + dir * 1.385).rgb * .316; c += texture2D(t, vUv - dir * 1.385).rgb * .316;
-    c += texture2D(t, vUv + dir * 3.23).rgb * .07; c += texture2D(t, vUv - dir * 3.23).rgb * .07; gl_FragColor = vec4(c, 1.); }` });
-const gradeMat = new THREE.ShaderMaterial({
-  uniforms: { t: { value: null }, b: { value: null }, bloom: { value: .38 }, ex: { value: 1 }, sat: { value: 1.1 }, con: { value: 1.08 }, warm: { value: .03 }, cool: { value: .03 }, vig: { value: .34 }, time: { value: 0 }, grain: { value: .022 } },
-  vertexShader: VQ, depthTest: false, depthWrite: false,
-  fragmentShader: `uniform sampler2D t, b; uniform float bloom, ex, sat, con, warm, cool, vig, time, grain; varying vec2 vUv;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){
-      vec3 c = texture2D(t, vUv).rgb * ex + texture2D(b, vUv).rgb * bloom;
-      float l = dot(c, vec3(.299, .587, .114));
-      c = mix(vec3(l), c, sat);
-      c = (c - .5) * con + .5;
-      c += vec3(warm, warm * .45, -warm * .4) * smoothstep(.45, 1., l) + vec3(-cool * .3, cool * .1, cool) * (1. - smoothstep(0., .45, l));
-      vec2 q = vUv - .5; c *= 1. - vig * dot(q, q) * 2.2;
-      c += (h(vUv * vec2(1731., 977.) + time) - .5) * grain;
-      gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
-    }` });
-function postSize() {
-  const pr = renderer.getPixelRatio(), w = Math.max(4, Math.floor(innerWidth * pr)), h = Math.max(4, Math.floor(innerHeight * pr));
-  const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
-  if (rtMain) { rtMain.dispose(); rtA.dispose(); rtB.dispose(); }
-  if (isGL2 && THREE.WebGLMultisampleRenderTarget) { rtMain = new THREE.WebGLMultisampleRenderTarget(w, h, o); rtMain.samples = 4; }
-  else rtMain = new THREE.WebGLRenderTarget(w, h, o);
-  const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
-  rtA = new THREE.WebGLRenderTarget(bw, bh, o); rtB = new THREE.WebGLRenderTarget(bw, bh, o);
-  blurW = 1 / bw; blurH = 1 / bh;
+// pós-processamento (só no Alto): N8AO, brilho, AgX, saturação, contraste, vinheta, grão e SMAA
+let composer = null, n8ao = null, bloomFx = null, satFx = null, noiseFx = null;
+function buildComposer() {
+  composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+  composer.addPass(new PP.RenderPass(scene, camera));
+  n8ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
+  Object.assign(n8ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.2, intensity: 3.2, color: new THREE.Color(0, 0, 0), halfRes: true, gammaCorrection: false, aoSamples: 8, denoiseSamples: 4 });
+  composer.addPass(n8ao);
+  bloomFx = new PP.BloomEffect({ intensity: .4, luminanceThreshold: .9, luminanceSmoothing: .3, mipmapBlur: true, radius: .72 });
+  satFx = new PP.HueSaturationEffect({ saturation: .3 });
+  const contrastFx = new PP.BrightnessContrastEffect({ contrast: .1 });
+  noiseFx = new PP.NoiseEffect({ premultiply: true }); noiseFx.blendMode.opacity.value = .1;
+  composer.addPass(new PP.EffectPass(camera, bloomFx, new PP.ToneMappingEffect({ mode: PP.ToneMappingMode.AGX }), satFx, contrastFx,
+    new PP.VignetteEffect({ darkness: .5, offset: .3 }), noiseFx));
+  composer.addPass(new PP.EffectPass(camera, new PP.SMAAEffect()));
 }
-function renderFrame(dt) {
-  if (!GFX.hi) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
-  if (!rtMain) postSize();
-  renderer.setRenderTarget(rtMain); renderer.render(scene, camera);
-  postQuad.material = brightMat; brightMat.uniforms.t.value = rtMain.texture;
-  renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
-  postQuad.material = blurMat; blurMat.uniforms.t.value = rtA.texture; blurMat.uniforms.dir.value.set(blurW, 0);
-  renderer.setRenderTarget(rtB); renderer.render(postScene, postCam);
-  blurMat.uniforms.t.value = rtB.texture; blurMat.uniforms.dir.value.set(0, blurH);
-  renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
-  postQuad.material = gradeMat; gradeMat.uniforms.t.value = rtMain.texture; gradeMat.uniforms.b.value = rtA.texture;
-  gradeMat.uniforms.time.value = (GFX.t += dt) % 97;
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+function renderFrame() {
+  if (quality().post) { if (!composer) buildComposer(); composer.render(); }
+  else renderer.render(scene, camera);
 }
 function applyTime() {
   const T = TOD[GFX.tod] || TOD.dia;
   SUN.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
-  sun.color.setHex(T.sunC); sun.intensity = T.sunI * (MAP.mud ? .75 : 1);
-  hemi.color.setHex(T.hs); hemi.groundColor.setHex(T.hg); hemi.intensity = T.hi * (MAP.mud ? .95 : 1);
-  FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2]); scene.fog.color.copy(FOGC);
-  const u = gradeMat.uniforms; u.ex.value = T.g[0]; u.sat.value = T.g[1]; u.con.value = T.g[2]; u.warm.value = T.g[3]; u.cool.value = T.g[4];
+  const mud = MAP && MAP.mud;
+  sun.position.copy(SUN).multiplyScalar(100);
+  for (const l of [sun, sunLo]) { l.color.setHex(T.sunC); l.intensity = T.sunI * (mud ? .75 : 1); }
+  for (const sk of [sky, envSky]) {
+    const u = sk.material.uniforms, k = T.sky;
+    u.turbidity.value = k[0]; u.rayleigh.value = k[1]; u.mieCoefficient.value = k[2]; u.mieDirectionalG.value = k[3];
+    u.sunPosition.value.copy(SUN);
+  }
+  envGround.material.color.setHex(T.ground);
+  const k = T.env * (mud ? .95 : 1);
+  if (GFX.hi) { updateEnvironment(); scene.environmentIntensity = k; hemi.intensity = 0; }
+  else { clearEnvironment(); hemi.color.setHex(T.amb); hemi.groundColor.setHex(T.ground); hemi.intensity = k * 3.2; }
+  FOGC.setRGB(MAP.fog[0] * T.tint[0], MAP.fog[1] * T.tint[1], MAP.fog[2] * T.tint[2], THREE.SRGBColorSpace);
+  renderer.toneMappingExposure = T.ex;
+  if (satFx) { satFx.saturation = T.sat; bloomFx.intensity = T.bloom; }
   headlight.visible = T.lights;
-  renderer.toneMappingExposure = 1;
+}
+// aplica o nível escolhido: resolução, sombras, ambiente, pós-processamento e capim
+// quedas do Alto quando pesa: 1 = resolução em 1x, 2 = também sem N8AO; só voltam ao trocar de nível
+let dropStage = 0, slowT = 0;
+function applyPixelRatio() {
+  renderer.setPixelRatio(dropStage ? 1 : Math.min(devicePixelRatio, quality().pixelRatio));
+  onResize();
+}
+function applyQuality() {
+  const q = quality();
+  dropStage = 0; slowT = 0; if (n8ao) n8ao.enabled = true;
+  sun.visible = GFX.hi; sunLo.visible = !GFX.hi;
+  sun.shadow.map?.dispose(); sun.shadow.map = null;
+  if (GFX.hi) { sun.shadow.mapSize.set(q.shadowSize, q.shadowSize); sun.shadow.camera.far = q.shadowFar; }
+  applyPixelRatio();
+  applyTime();
+  applyGrass();
 }
 function gfxUpdate(dt) {
   WIND.value += dt;
+  if (sunLo.visible) {
+    // na bancada a sombra fica nela (o carro pode estar longe); o centro anda em passos de 4 m para não tremer
+    const c = menu === 'build' ? BUILD.origin : car.pos;
+    sunLo.target.position.set(Math.round(c.x / 4) * 4, Math.round(c.y / 4) * 4, Math.round(c.z / 4) * 4);
+    sunLo.position.copy(sunLo.target.position).addScaledVector(SUN, 100);
+  }
+  // Alto cai se pesar: ~2 s de quadros acima de 34 ms derrubam um degrau (resolução 1x, depois sem N8AO)
+  if (GFX.hi && dropStage < 2) {
+    slowT = dt > .034 ? slowT + dt : Math.max(0, slowT - dt);
+    if (slowT > 2) {
+      slowT = 0; dropStage++;
+      if (dropStage === 1) applyPixelRatio(); else if (n8ao) n8ao.enabled = false;
+    }
+  }
   rippleTex.offset.x += dt * .018; rippleTex.offset.y += dt * .011;
   if (headlight.visible && veh) {
     const fw = _gf.set(0, 0, 1).applyQuaternion(car.q);

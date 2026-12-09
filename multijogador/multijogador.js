@@ -36,7 +36,7 @@ function mpLabel(name) {
   x.fill();
   x.fillStyle = '#efe3cc'; x.font = '600 32px Saira,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText((name || 'Piloto').slice(0, 14), 128, 33);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: true }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(c), transparent: true, depthTest: true }));
   sp.scale.set(2.6, .65, 1); scene.add(sp); return sp;
 }
 function mpAdd(p) {
@@ -133,7 +133,7 @@ function mpUpdate(dt) {
     if (i >= 0) {
       const a = buf[i], b = buf[i + 1], u = clamp((MP.clock - a.t) / Math.max(1, b.t - a.t), 0, 1);
       _mpv.set(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u));
-      THREE.Quaternion.slerp(a.q, b.q, _mpq, u);
+      _mpq.copy(a.q).slerp(b.q, u);
       p.sp = lerp(a.sp, b.sp, u); p.st = lerp(a.st, b.st, u);
       const dd = (b.t - a.t) / 1000;
       if (dd > .004) { vx = (b.x - a.x) / dd; vy = (b.y - a.y) / dd; vz = (b.z - a.z) / dd; }
@@ -149,7 +149,7 @@ function mpUpdate(dt) {
     if (p.vis.distanceTo(_mpv) > 8) { p.vis.copy(_mpv); p.visQ.copy(_mpq); }     // muito longe: corta direto
     else {
       p.vis.lerp(_mpv, 1 - Math.exp(-dt * 16));
-      THREE.Quaternion.slerp(p.visQ.clone(), _mpq, p.visQ, 1 - Math.exp(-dt * 16));
+      p.visQ.slerp(_mpq, 1 - Math.exp(-dt * 16));
     }
     p.v.group.position.copy(p.vis);
     p.v.group.quaternion.copy(p.visQ);
