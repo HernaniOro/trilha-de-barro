@@ -21,6 +21,10 @@ function mudify(mat, U) {
         diffuseColor.rgb = mix(diffuseColor.rgb, mc * (.85 + .3 * nz), gMud * .94);
       }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = mix(roughnessFactor, mix(.92, .22, uWet), gMud);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      #ifdef USE_CLEARCOAT
+        material.clearcoat *= 1.0 - gMud;
+      #endif`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       metalnessFactor *= 1.0 - gMud;`);
   };
