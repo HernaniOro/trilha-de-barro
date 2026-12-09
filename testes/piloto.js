@@ -45,8 +45,11 @@ window.PILOTO = (() => {
   function vel() { return car.vel.length(); }
   function seguirEstrada(i, mapa, seg, vAlvo, k0) {
     k0 = k0 ?? 40;
+    // a estrada (PX, PZ) é do mapa carregado: troca de mapa antes de ler o ponto de partida
+    if (MAP.id !== mapa) buildAll(mapa);
     posicionar(i, mapa, PX[k0], PZ[k0], Math.atan2(TX[k0], TZ[k0]));
-    let k = k0, vmax = 0, tempo = 0, capot = 0, ds = 0, ultimoK = k0;
+    let k = k0, vmax = 0, tempo = 0, capot = 0, ds = 0, ultimoK = k0, resets = 0;
+    const resetOriginal = resetCar; resetCar = function () { resets++; return resetOriginal.apply(this, arguments); };
     for (let n = 0; n < seg * 120; n++) {
       let bd = 1e9, bk = k; for (let j = -6; j <= 30; j++) { const q = (k + j + NS) % NS, d = (PX[q] - car.pos.x) ** 2 + (PZ[q] - car.pos.z) ** 2; if (d < bd) { bd = d; bk = q; } }
       k = bk; const la = Math.round(6 + vel() * .9), q = (k + la) % NS;
@@ -56,8 +59,8 @@ window.PILOTO = (() => {
       const up = new V3(0, 1, 0).applyQuaternion(car.q); if (up.y < .3) { capot++; }
       let d = k - ultimoK; if (d < -NS / 2) d += NS; if (d > 0) ds += d; ultimoK = k;
     }
-    limpar();
-    return { vmax: vmax * 3.6, capot, voltas: ds / NS, off: Math.hypot(car.pos.x - PX[k], car.pos.z - PZ[k]) };
+    limpar(); resetCar = resetOriginal;
+    return { resets, vmax: vmax * 3.6, capot, voltas: ds / NS, off: Math.hypot(car.pos.x - PX[k], car.pos.z - PZ[k]) };
   }
   function topo(i, mapa, seg) {
     // velocidade final no plano: estrada do Vale com gás cheio

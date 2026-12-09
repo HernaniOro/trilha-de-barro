@@ -18,6 +18,13 @@ for (const m of ['serra', 'vale', 'morro', 'gigante', 'atoleiro']) {
   confere('mapa ' + m + ' sem reset em 240 passos nos ' + await p.eval('SPECS.length') + ' veículos', r === null, r);
 }
 
+// Estrada de cada mapa a 14 m/s com o jipe: nenhum reset (physStep reseta quando algo vira NaN) e nenhum capotamento;
+// na Serra a volta inteira. Nos mapas de rampa e degrau a estrada passa por elas, na água e na lama do Atoleiro.
+for (const [m, seg, voltas] of [['serra', 170, 1], ['vale', 100, 0], ['morro', 100, .5], ['gigante', 100, .5], ['atoleiro', 100, 0]]) {
+  const r = await p.eval(`PILOTO.seguirEstrada(SPECS.findIndex(s => s.id === 'jipe'), '${m}', ${seg}, 14)`);
+  confere('jipe segue a estrada de ' + m + ' sem reset nem capotar' + (voltas ? ' e completa ' + voltas + ' volta' : ''), r.resets === 0 && r.capot === 0 && r.voltas >= voltas, r);
+}
+
 // Freio, ré e rolar sem pedal no plano: o pedal sempre dá tração entre -1 e 1 m/s e o carro solto para sozinho.
 const pedais = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s.id === 'jipe');
   PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0);
