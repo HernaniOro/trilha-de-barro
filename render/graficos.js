@@ -11,9 +11,9 @@ const TOD = {
   dia: { n: 'Meio-dia', sun: [.55, .72, .38], sunC: 0xfff0d6, sunI: 3.0, env: .3, ex: .9, sky: [3, 1.3, .005, .8], amb: 0xa6c6ee, ground: 0x6a5238, tint: [1, 1, 1], sat: .1, bloom: .4, lights: false },
   tarde: { n: 'Entardecer', sun: [.72, .16, -.28], sunC: 0xffa257, sunI: 2.8, env: .22, ex: .9, sky: [8, 2.6, .006, .85], amb: 0xd8a98c, ground: 0x5a3c28, tint: [1.14, .86, .72], sat: .12, bloom: .7, lights: true }
 };
-// Níveis (tabela do plano): Alto até 1,5x de resolução (cai para 1x se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
+// Níveis (tabela do plano): Alto até 1,25x de resolução (cai para 1x e depois sem N8AO se pesar), cascatas de 2048, N8AO e pós; Leve até 1x (1,25x no celular), uma sombra de 1024 perto do carro (sunLo), sem pós.
 const QUALITY = {
-  hi: { pixelRatio: isTouch ? 1.25 : 1.5, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
+  hi: { pixelRatio: 1.25, shadowSize: 2048, shadowFar: 150, post: true, tufts: 1, tuftFar: 70 },
   lo: { pixelRatio: isTouch ? 1.25 : 1, post: false, tufts: isTouch ? 1 : .3, tuftFar: 40 }
 };
 const quality = () => GFX.hi ? QUALITY.hi : QUALITY.lo;
@@ -96,7 +96,7 @@ function buildComposer() {
   composer = new PP.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
   composer.addPass(new PP.RenderPass(scene, camera));
   n8ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
-  Object.assign(n8ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.2, intensity: 3.2, color: new THREE.Color(0, 0, 0), halfRes: true, gammaCorrection: false, aoSamples: 12, denoiseSamples: 6 });
+  Object.assign(n8ao.configuration, { aoRadius: 2.2, distanceFalloff: 1.2, intensity: 3.2, color: new THREE.Color(0, 0, 0), halfRes: true, gammaCorrection: false, aoSamples: 8, denoiseSamples: 4 });
   composer.addPass(n8ao);
   bloomFx = new PP.BloomEffect({ intensity: .4, luminanceThreshold: .9, luminanceSmoothing: .3, mipmapBlur: true, radius: .72 });
   satFx = new PP.HueSaturationEffect({ saturation: .1 });
@@ -130,14 +130,15 @@ function applyTime() {
   headlight.visible = T.lights;
 }
 // aplica o nível escolhido: resolução, sombras, ambiente, pós-processamento e capim
-let ratioDropped = false, slowT = 0;
+// quedas do Alto quando pesa: 1 = resolução em 1x, 2 = também sem N8AO; só voltam ao trocar de nível
+let dropStage = 0, slowT = 0;
 function applyPixelRatio() {
-  renderer.setPixelRatio(ratioDropped ? 1 : Math.min(devicePixelRatio, quality().pixelRatio));
+  renderer.setPixelRatio(dropStage ? 1 : Math.min(devicePixelRatio, quality().pixelRatio));
   onResize();
 }
 function applyQuality() {
   const q = quality();
-  ratioDropped = false; slowT = 0;
+  dropStage = 0; slowT = 0; if (n8ao) n8ao.enabled = true;
   sun.visible = GFX.hi; sunLo.visible = !GFX.hi;
   sun.shadow.map?.dispose(); sun.shadow.map = null;
   if (GFX.hi) { sun.shadow.mapSize.set(q.shadowSize, q.shadowSize); sun.shadow.camera.far = q.shadowFar; }
@@ -153,10 +154,13 @@ function gfxUpdate(dt) {
     sunLo.target.position.set(Math.round(c.x / 4) * 4, Math.round(c.y / 4) * 4, Math.round(c.z / 4) * 4);
     sunLo.position.copy(sunLo.target.position).addScaledVector(SUN, 100);
   }
-  // Alto cai para 1x se pesar: ~3 s de quadros acima de 34 ms, e só volta ao trocar de nível
-  if (GFX.hi && !ratioDropped && renderer.getPixelRatio() > 1) {
+  // Alto cai se pesar: ~2 s de quadros acima de 34 ms derrubam um degrau (resolução 1x, depois sem N8AO)
+  if (GFX.hi && dropStage < 2) {
     slowT = dt > .034 ? slowT + dt : Math.max(0, slowT - dt);
-    if (slowT > 3) { ratioDropped = true; applyPixelRatio(); }
+    if (slowT > 2) {
+      slowT = 0; dropStage++;
+      if (dropStage === 1) applyPixelRatio(); else if (n8ao) n8ao.enabled = false;
+    }
   }
   rippleTex.offset.x += dt * .018; rippleTex.offset.y += dt * .011;
   if (headlight.visible && veh) {
