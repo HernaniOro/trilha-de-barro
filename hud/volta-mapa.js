@@ -4,8 +4,8 @@ let best = null;
 function loadBest() {
   best = null; cpBest = 0;
   try {
-    const v = localStorage.getItem('trilha-barro-best-' + MAP.id + '-' + VS.id); if (v) best = parseFloat(v);
-    const c = localStorage.getItem('trilha-barro-cp-' + MAP.id + '-' + VS.id); if (c) cpBest = parseInt(c, 10) || 0;
+    const v = localStorage.getItem('trilha-barro-v2-best-' + MAP.id + '-' + VS.id); if (v) best = parseFloat(v);
+    const c = localStorage.getItem('trilha-barro-v2-cp-' + MAP.id + '-' + VS.id); if (c) cpBest = parseInt(c, 10) || 0;
   } catch (e) { }
 }
 loadBest();

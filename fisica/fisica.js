@@ -11,13 +11,14 @@ function physStep(dt) {
   car.steerIn += clamp(target - car.steerIn, -dt * rate, dt * rate);
   car.steer = car.steerIn * maxSt;
 
-  let drive = 0, brake = 0; const kmh = vF * 3.6;
-  if (keys.gas) { if (vF < -1) brake = 9.7 * MASS; else { drive = Math.min(VS.force, VS.power / Math.max(Math.abs(vF), 1)); if (kmh > VS.top) drive = 0; } }
-  if (keys.brake) { if (vF > 1) brake = 9.7 * MASS; else if (!keys.gas) { drive = -4.8 * MASS; if (vF < -8) drive = 0; } }
+  // Pedais: o motor (powertrainStep) cuida da marcha; aqui só saem o acelerador e o freio de serviço
+  let thr = 0, brake = 0;
+  if (keys.gas) { if (vF < -1) brake = 9.7 * MASS; else thr = 1; }
+  if (keys.brake) { if (vF > 1) brake = 9.7 * MASS; else if (!keys.gas) thr = 1; }
   const coast = !keys.gas && !keys.brake;
-  car.drive = drive;
-
+  if (keys.brake && !keys.gas && vF < -8) thr = 0;
   let ng = 0;
+
   for (const w of W) {
     w.mw.copy(w.m).applyQuaternion(q).add(car.pos);
     w.ground = false; w.comp = 0; w.water = 0;
@@ -33,30 +34,62 @@ function physStep(dt) {
         w.ground = true; w.comp = Math.min(comp, MAXC + .12); ng++;
         w.hp.copy(w.mw).addScaledVector(_up, -t);
         w.mud = gm; w.d = gdd; w.pud = gp; w.bog = gb;
-        const pud = gp;
         w.n.copy(_n);
-        if (pud >= 0) { const depth = puddles[pud].y - w.hp.y; if (depth > 0) { w.water = Math.min(depth, .5); w.waterY = puddles[pud].y; } }
+        if (gp >= 0) { const depth = puddles[gp].y - w.hp.y; if (depth > 0) { w.water = Math.min(depth, .5); w.waterY = puddles[gp].y; } }
       }
     } else w.t = REST + RAD + 1;
   }
-  const four = W.length === 4;
-  const a0 = four ? (W[0].comp - W[1].comp) * KAR : 0, a1 = four ? (W[2].comp - W[3].comp) * KAR : 0;
-  ar[0] = a0; ar[1] = -a0; ar[2] = a1; ar[3] = -a1;
-  let dn = ng;
-  if (VS.rwd) { dn = 0; for (const w2 of W) if (w2.ground && !w2.front) dn++; }
+  // barra estabilizadora entre cada roda e a espelhada
+  for (let i = 0; i < W.length; i++) { const w = W[i]; ar[i] = w.mate >= 0 && w.ground && W[w.mate].ground ? (w.comp - W[w.mate].comp) * KAR : 0; }
 
+  // Passe 1: carga vertical e superfície de cada contato
+  const gk = VS.grip || 1, mg = VS.mudGrip || 1;
   for (let i = 0; i < W.length; i++) {
     const w = W[i];
-    if (!w.ground) { w.spin *= .97; w.load = 0; continue; }
+    w.load = 0; w.nl = 0; w.mu = 0;
+    if (!w.ground) continue;
     _r.subVectors(w.mw, car.pos);
     _vp.crossVectors(car.w, _r).add(car.vel);
     const cv = -_vp.dot(_up), comp = w.comp;
-    let fs = K * Math.min(comp, MAXC) + CD * cv + (comp > MAXC ? KBS * MASS / 1450 * (comp - MAXC) + (cv > 0 ? 4 * MASS * cv : 0) : 0) + (four && W[i ^ 1].ground ? ar[i] : 0);
+    let fs = K * Math.min(comp, MAXC) + CD * cv + (comp > MAXC ? KBS * MASS / 1450 * (comp - MAXC) + (cv > 0 ? 4 * MASS * cv : 0) : 0) + ar[i];
     if (fs < 0) fs = 0; else if (fs > 5 * MASS * G) fs = 5 * MASS * G;
-    _f.copy(_up).multiplyScalar(fs); _F.add(_f); _tq.crossVectors(_r, _f); _T.add(_tq);
-    const Nl = fs * Math.max(.2, _up.dot(w.n));
-    w.load = Nl;
+    w.load = fs;
+    // o atrito usa a carga vertical, como no jogo original: nas rampas íngremes a carga pela normal tiraria a tração dos desafios
+    w.nl = fs / Math.max(.55, w.n.y);
+    // a mola empurra pela normal do terreno no contato, como a reação do chão
+    _f.copy(w.n).multiplyScalar(fs); _F.add(_f); _tq.crossVectors(_r, _f); _T.add(_tq);
 
+    const off = sstep(5, 8, w.d), SF = w.S || (w.S = { mu: 0, kx: 0, ky: 0, s: 0 });
+    const wm = w.mud, wr = (1 - off) * (1 - wm), wg = off * (1 - wm);
+    SF.kx = SURF.road.kx * wr + SURF.grass.kx * wg + SURF.mud.kx * wm;
+    SF.ky = SURF.road.ky * wr + SURF.grass.ky * wg + SURF.mud.ky * wm;
+    SF.s = SURF.road.s * wr + SURF.grass.s * wg + SURF.mud.s * wm;
+    let mu = lerp(SURF.road.mu, SURF.grass.mu, off); mu = lerp(mu, SURF.mud.mu * mg / gk, wm);
+    if (w.water > 0) {
+      const k = clamp(w.water * 4, 0, 1), W2 = SURF.water;
+      mu = lerp(mu, Math.min(mu, W2.mu * mg / gk), k); SF.kx = lerp(SF.kx, W2.kx, k); SF.ky = lerp(SF.ky, W2.ky, k); SF.s = lerp(SF.s, W2.s, k);
+    }
+    mu *= (.15 + .85 * sstep(.4, .75, w.n.y)) * gk;
+    SF.mu = w.mu = mu;
+  }
+
+  powertrainStep(dt, thr, vF);
+
+  // Passe 2: dinâmica da roda (giro próprio) e forças do pneu
+  const PT = VS.pt, ey = VS.bike ? 1 : .94;
+  for (let i = 0; i < W.length; i++) {
+    const w = W[i], I = PT.wheelI[i], rr = w.rad || RAD;
+    let tb = 0;
+    if (brake) tb += brake / W.length * rr;
+    if (keys.hand && !w.front) tb += 8 * MASS / Math.max(2, W.length / 2) * rr;
+    if (coast && Math.abs(vF) < .6) tb += .6 * w.load * rr;
+    if (!w.ground) {
+      w.omega *= 1 - .25 * dt;
+      if (tb) w.omega -= Math.sign(w.omega) * Math.min(Math.abs(w.omega), dt * tb / I);
+      w.spin *= .97; continue;
+    }
+    _r.subVectors(w.mw, car.pos);
+    const Nl = w.nl;
     const st = w.front ? car.steer : 0;
     w.wf.copy(_fw).multiplyScalar(Math.cos(st)).addScaledVector(_rt, Math.sin(st));
     w.wf.addScaledVector(w.n, -w.wf.dot(w.n)).normalize();
@@ -66,31 +99,39 @@ function physStep(dt) {
     const vl = _vp.dot(w.wf), vs = _vp.dot(w.ws);
     w.vl = vl; w.vs = vs;
 
-    const off = sstep(5, 8, w.d);
-    let mu = lerp(.95, .7, off); mu = lerp(mu, .36 * (VS.mudGrip || 1) / (VS.grip || 1), w.mud); if (w.water > 0) mu = Math.min(mu, .33 * (VS.mudGrip || 1) / (VS.grip || 1));
-    mu *= (.15 + .85 * sstep(.4, .75, w.n.y)) * (VS.grip || 1);
-    let fx = (VS.rwd && w.front) || !dn ? 0 : drive / dn;
-    let bf = brake / 4 + (keys.hand && !w.front ? 5.5 * MASS : 0);
-    bf += (.018 + .06 * w.mud + .03 * off + w.water * .6) * Nl + (coast ? .02 * Nl : 0);
-    if (coast && Math.abs(vF) < .6) bf += .6 * Nl;
-    fx -= bf * clamp(vl / .3, -1, 1);
-    const fmax = mu * Nl;
-    const bogF = (MAP.bogK || 0) * Math.pow(w.bog, 1.5) / (VS.mudGrip || 1) * Nl * (1 + Math.abs(vl) * .08);
-    if (VS.tc && drive !== 0 && Math.abs(fx) > fmax * .92) fx = Math.sign(fx) * fmax * .92;
-    let spin = 0;
-    if (Math.abs(fx) > fmax) { spin = (Math.abs(fx) - fmax) / Math.max(fmax, 1); fx = Math.sign(fx) * fmax; }
-    const slip = vs / Math.max(Math.abs(vl), 2.5);
-    let fy = -fmax * Math.tanh(slip * 6);
-    if (keys.hand && !w.front) fy *= .45;
-    if (spin > 0 && drive !== 0) fy /= 1 + spin * .6;
-    const tot = Math.hypot(fx, fy); if (tot > fmax) { const k = fmax / tot; fx *= k; fy *= k; }
-    _f.copy(w.wf).multiplyScalar(fx).addScaledVector(w.ws, fy);
+    const SF = w.S, wr = w.omega * rr;
+    const den = Math.max(Math.abs(vl), Math.abs(wr), 1.5);
+    const kap = (wr - vl) / den, alp = vs / Math.max(Math.abs(vl), 2.2);
+    // o eixo da frente é um pouco mais macio na lateral: sem isso, com a carga repartida igual à rigidez, o carro fica neutro e o traseiro solta em alta
+    SF.ky *= w.front ? 1.12 : .9;
+    let t0 = tireForce(kap, alp, SF, ey);
+    const fx0 = t0.fx, fy = t0.fy;
+    const dk = .01, fxk = tireForce(kap + dk, alp, SF, ey).fx;
+    // inclinação da curva ou, se maior, a da reta até a origem: além do pico a tangente some, o passo explícito da roda
+    // dispara e o freio alterna entre travar e soltar a cada quadro, deixando o carro parado em falso a cerca de 1 m/s
+    const dFdw = Math.max(0, (fxk - fx0) / dk, Math.abs(fx0) / Math.max(Math.abs(kap), .03)) * Nl * rr / den;
+    let tbk = tb;
+    if (brake && !keys.hand) tbk *= clamp(1 + (kap + SF.kx) / (SF.kx * .5), .05, 1);
+    const w0 = w.omega;
+    let w1 = w0 + dt * (w.tDrive - rr * fx0 * Nl) / (I + dt * rr * dFdw);
+    if (tbk) w1 -= Math.sign(w1) * Math.min(Math.abs(w1), dt * tbk / I);
+    w.omega = w1;
+    const fmaxX = SF.mu * Nl;
+    let fx = clamp(fx0 * Nl + dFdw * (w1 - w0), -fmaxX, fmaxX);
+    const crr = (.018 + .06 * w.mud + .03 * sstep(5, 8, w.d) + w.water * .6) + (coast ? .02 : 0);
+    fx -= crr * Nl * clamp(vl / .3, -1, 1);
+    const bogF = (MAP.bogK || 0) * Math.pow(w.bog, 1.5) / mg * Nl * (1 + Math.abs(vl) * .08);
+    _f.copy(w.wf).multiplyScalar(fx).addScaledVector(w.ws, fy * Nl);
     if (bogF > 0) _f.addScaledVector(w.wf, -bogF * clamp(vl / .4, -1, 1)).addScaledVector(w.ws, -bogF * .5 * clamp(vs / .4, -1, 1));
     if (w.water > 0) _f.addScaledVector(_vp, -w.water * .76 * MASS * (VS.waterM || 1));
     _F.add(_f); _tq.crossVectors(_r2, _f); _T.add(_tq);
-    const spinDir = drive !== 0 ? Math.sign(drive) : 0;
-    w.spin = lerp(w.spin, spinDir ? Math.min(spin, 3) * spinDir : 0, .08);
+    // patinagem para som, poeira e lama: quanto o giro passa do escorregamento de pico ou o torque que o diferencial segura (w.excess);
+    // o sinal é o do torque motor quando o excesso manda, para a ré jogar a lama para a frente
+    const driven = w.tDrive !== 0 || (keys.hand && !w.front);
+    const sp = driven ? Math.min(3, Math.max(0, Math.abs(kap) / SF.kx - 1, w.excess)) * (w.excess ? (w.tDrive < 0 ? -1 : 1) : kap < 0 ? -1 : 1) : 0;
+    w.spin = lerp(w.spin, sp, .08);
   }
+  for (const [a, b] of PT.pairs) { const m = (W[a].omega + W[b].omega) / 2; W[a].omega = W[b].omega = m; }
 
   if (VS.yawAssist && ng >= 2) {
     const av = Math.abs(vF), wy = car.w.dot(_up);
@@ -162,6 +203,7 @@ function resetCar(atStart) {
   }
   car.pos.set(x, sample(x, z).h + 1.35, z);
   car.vel.set(0, 0, 0); car.w.set(0, 0, 0); car.steer = car.steerIn = 0;
+  resetPowertrain();
   car.q.setFromAxisAngle(new V3(0, 1, 0), Math.atan2(TX[k], TZ[k]));
   lap.lastS = null;
   if (atStart) lap.prog = -20;

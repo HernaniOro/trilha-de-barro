@@ -41,6 +41,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') muted = !muted;
   if (e.code === 'KeyV' && running) switchVehicle((vIdx + 1) % SPECS.length);
   if (e.code === 'KeyG') toggleWinch();
+  if (e.code === 'KeyZ' && running && VS.pt.lowMul > 1) car.eng.lowMan = !car.eng.low;
+  if (e.code === 'KeyX' && running) car.eng.lockMan = !car.eng.diffLock;
 });
 addEventListener('keyup', e => { if (keyMap[e.code]) keys[keyMap[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });

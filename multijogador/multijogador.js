@@ -158,7 +158,6 @@ function mpUpdate(dt) {
       w.pivot.rotation.y = w.front ? p.st : 0;
       w.spinner.rotation.x = p.rot;
       w.pivot.position.y = w.m.y - p.v.spec.rest * .72;
-      if (w.pivot2) { w.pivot2.position.y = w.pivot.position.y; w.spinner2.rotation.x = p.rot; }
     }
     if (p.v.wheelSpin) {
       if (p.v.spec.steerKind === 'bar') p.v.wheelSpin.rotation.y = p.st * .9;

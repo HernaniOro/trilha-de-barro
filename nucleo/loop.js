@@ -33,9 +33,7 @@ function frame(now) {
     w.sink = lerp(w.sink || 0, sinkT, 1 - Math.exp(-dt * 6));
     w.pivot.position.y = w.m.y - w.ext - w.sink;
     w.pivot.rotation.y = w.front ? car.steer : 0;
-    const wv = w.ground ? w.vl / wr + w.spin * 14 : (w.spin * 14 + (w.wv || 0) * .98);
-    w.wv = wv; w.rot += wv * dt; w.spinner.rotation.x = w.rot;
-    if (w.pivot2) { w.pivot2.position.y = w.pivot.position.y; w.spinner2.rotation.x = w.rot; }
+    w.rot += w.omega * dt; w.spinner.rotation.x = w.rot;
     if (!w.ground) { w.lastMark.set(1e9, 0, 0); w.wasWet = false; continue; }
     gN++; mudSum += w.mud; bogSum += w.bog || 0; if (w.d > 5.5) offN++;
     const spinning = Math.abs(w.spin) > .15;
@@ -82,12 +80,9 @@ function frame(now) {
   mpUpdate(dt);
 
   const vF = car.vel.dot(_fw), kmh = Math.abs(vF) * 3.6;
-  const gears = [0, 16, 33, 54, 78, 100, 130];
   veh.needle.rotation.z = -2.356 + clamp(kmh / 160, 0, 1) * 4.712;
-  let g = 1; while (g < 6 && kmh > gears[g]) g++;
-  const frac = clamp((kmh - gears[g - 1]) / (gears[g] - gears[g - 1]), 0, 1);
-  let tr = 950 + frac * 3500 + (car.drive !== 0 ? 350 : 0) + spinMax * 1800;
-  if (!running) tr = 850;
+  const E = car.eng, PT = VS.pt;
+  const tr = running ? 800 + (E.rpm - PT.idle) / (PT.rpmMax - PT.idle) * 4800 : 850;
   rpm = lerp(rpm, clamp(tr, 800, 5600), 1 - Math.exp(-dt * 6));
   updateAudio(speed, gN, gN ? mudSum / gN : 0, wet, spinMax);
 
@@ -107,14 +102,14 @@ function frame(now) {
         for (const cp of checkpoints) if (car.pos.z >= cp.z) n = cp.n;
         if (n > cpNow) {
           cpNow = n; clickSound(.6);
-          if (n > cpBest) { cpBest = n; try { localStorage.setItem('trilha-barro-cp-' + MAP.id + '-' + VS.id, String(n)); } catch (e) { } }
+          if (n > cpBest) { cpBest = n; try { localStorage.setItem('trilha-barro-v2-cp-' + MAP.id + '-' + VS.id, String(n)); } catch (e) { } }
         }
       }
     }
     if (lap.start === null && speed > 1) lap.start = nowS;
     if (lap.prog >= L - 1) {
       const t = nowS - lap.start; lap.last = t;
-      if (best === null || t < best) { best = t; try { localStorage.setItem('trilha-barro-best-' + MAP.id + '-' + VS.id, String(t)); } catch (e) { } }
+      if (best === null || t < best) { best = t; try { localStorage.setItem('trilha-barro-v2-best-' + MAP.id + '-' + VS.id, String(t)); } catch (e) { } }
       lap.n++; lap.start = nowS; lap.prog -= L;
     }
   }
@@ -124,7 +119,7 @@ function frame(now) {
   if (hudT > .08) {
     hudT = 0;
     $('spd').textContent = Math.round(kmh);
-    $('gear').textContent = (vF < -.5 && car.drive < 0) ? 'R' : (kmh < 1 && car.drive === 0 ? 'N' : g);
+    $('gear').textContent = (E.dir < 0 ? 'R' : (kmh < 1 && car.drive === 0 ? 'N' : E.gear)) + (E.low ? '↓' : '') + (E.diffLock ? '=' : '');
     $('rpmI').style.width = (rpm / 5600 * 100).toFixed(1) + '%';
     $('gauge').style.setProperty('--rpm', (rpm / 5600).toFixed(3));
     let sKey = 'air';
