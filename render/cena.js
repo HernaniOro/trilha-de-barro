@@ -70,5 +70,5 @@ function clearEnvironment() {
   syncPuddleEnv();
 }
 function syncPuddleEnv() {
-  for (const m of PUDDLE_ENV) { m.envMap = envRT.texture; m.envMapIntensity = scene.environmentIntensity * 1.1; m.needsUpdate = true; }
+  for (const m of PUDDLE_ENV) { m.envMap = envRT.texture; m.envMapIntensity = scene.environmentIntensity * .55; m.needsUpdate = true; }
 }
