@@ -125,9 +125,10 @@ function physStep(dt) {
     if (bogF > 0) _f.addScaledVector(w.wf, -bogF * clamp(vl / .4, -1, 1)).addScaledVector(w.ws, -bogF * .5 * clamp(vs / .4, -1, 1));
     if (w.water > 0) _f.addScaledVector(_vp, -w.water * .76 * MASS * (VS.waterM || 1));
     _F.add(_f); _tq.crossVectors(_r2, _f); _T.add(_tq);
-    // patinagem para som, poeira e lama: quanto o giro passa do escorregamento de pico
+    // patinagem para som, poeira e lama: quanto o giro passa do escorregamento de pico ou o torque que o diferencial segura (w.excess);
+    // o sinal é o do torque motor quando o excesso manda, para a ré jogar a lama para a frente
     const driven = w.tDrive !== 0 || (keys.hand && !w.front);
-    const sp = driven ? Math.min(3, Math.max(0, Math.abs(kap) / SF.kx - 1, w.excess)) * (kap < 0 && !w.excess ? -1 : 1) : 0;
+    const sp = driven ? Math.min(3, Math.max(0, Math.abs(kap) / SF.kx - 1, w.excess)) * (w.excess ? (w.tDrive < 0 ? -1 : 1) : kap < 0 ? -1 : 1) : 0;
     w.spin = lerp(w.spin, sp, .08);
   }
   for (const [a, b] of PT.pairs) { const m = (W[a].omega + W[b].omega) / 2; W[a].omega = W[b].omega = m; }

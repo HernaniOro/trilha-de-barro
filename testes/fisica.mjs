@@ -41,6 +41,10 @@ const auto = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s
   PILOTO.posicionar(i, 'vale', 0, -1250, 0); keys.gas = true;
   o.spinLama = 0; for (let k = 0; k < 120 * 2; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); o.spinLama = Math.max(o.spinLama, ...W.map(w => Math.abs(w.spin))); }
   o.spinLama = +o.spinLama.toFixed(2);
+  // ré no barro: o torque é para trás, então a patinagem tem sinal negativo (a lama sai para frente)
+  PILOTO.posicionar(i, 'vale', 0, -1250, 0); keys.gas = false; keys.brake = true; o.spinRe = 0;
+  for (let k = 0; k < 120 * 3; k++) { physStep(1/120); for (const w of W) if (Math.abs(w.spin) > Math.abs(o.spinRe)) o.spinRe = w.spin; }
+  o.spinRe = +o.spinRe.toFixed(2); keys.brake = false; keys.gas = true; PILOTO.posicionar(i, 'vale', 0, -1250, 0);
   o.lamaLow = car.eng.low; o.lamaTrava = car.eng.diffLock;
   let n = 0; for (; n < 120 * 60 && car.pos.z < zFirme + 40; n++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); }
   for (let k = 0; k < 120 * 12; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); }
@@ -51,6 +55,7 @@ const auto = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s
   o.zDesliga = car.eng.low; o.xDesliga = car.eng.diffLock;
   window.sample = orig; PILOTO.limpar(); PILOTO.planoLigar(false); return o; })()`);
 confere('rodas patinam no barro com acelerador (a lama e a poeira dependem de w.spin)', auto.spinLama > .15, auto.spinLama);
+confere('de ré no barro a patinagem tem sinal negativo', auto.spinRe < -.15, auto.spinRe);
 confere('no barro devagar entram reduzida e bloqueio', auto.lamaLow && auto.lamaTrava, auto);
 confere('no chão firme e rápido saem reduzida e bloqueio', !auto.firmeLow && !auto.firmeTrava && auto.v > 14, auto);
 confere('Z e X forçam ligado fora do barro e desligado dentro dele', auto.zForca && auto.xForca && !auto.zDesliga && !auto.xDesliga, auto);
