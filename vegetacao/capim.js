@@ -26,7 +26,7 @@ function grassRebuild() {
   GR.R = R; GR.W = Math.ceil(2 * R / GR.cell) + 1;
   const total = q.tufts * MAP.tuft, cells = Math.PI / 4 * GR.W * GR.W;
   GR.K = [Math.max(1, Math.round(total * .55 / cells)), Math.max(1, Math.round(total * .45 / cells))];
-  const defs = [['annoni', .5, .9, 3], ['caninha', .32, 1.2, 3]];
+  const defs = [['annoni', .5, .9, 3], ['caninha', .5, 1.05, 3]];
   defs.forEach(([cell, w, h, cards], t) => {
     const m = new THREE.InstancedMesh(tuftGeometry(cell, w, h, cards), VEG.grass, GR.W * GR.W * GR.K[t]);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.frustumCulled = false;

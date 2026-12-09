@@ -216,10 +216,10 @@ function chirca(k) {
 }
 
 function gravata(k) {
-  const R = seeded(9000 + k * 23), g = new GB(), H = [.9, 1.1, 1.3, 1.5][k], leaf = lin(0x547536);
+  const R = seeded(9000 + k * 23), g = new GB(), H = [.65, .8, .95, 1.1][k], leaf = lin(0x547536);
   const nb = 11 + k * 2;
   for (let b = 0; b < nb; b++) {
-    const a = (b / nb + R() * .05) * 6.283, dx = Math.cos(a), dz = Math.sin(a), tilt = .5 + R() * .5 + (b % 2 ? .25 : 0), len = H * (.8 + R() * .5), wd = .09 + R() * .05;
+    const a = (b / nb + R() * .05) * 6.283, dx = Math.cos(a), dz = Math.sin(a), tilt = .85 + R() * .45 + (b % 2 ? .3 : 0), len = H * (.8 + R() * .5), wd = .09 + R() * .05;
     const ax = [dx * Math.sin(tilt), Math.cos(tilt), dz * Math.sin(tilt)];
     g.card([ax[0] * len * .5, ax[1] * len * .5, ax[2] * len * .5], [-dz * wd, 0, dx * wd], [ax[0] * len * .5, ax[1] * len * .5, ax[2] * len * .5], 'gravata', jit(leaf, R, .18), [dx * .5, .8, dz * .5], .6);
   }

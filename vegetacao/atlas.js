@@ -117,8 +117,8 @@ function buildAtlas() {
   cell('caninha', () => {
     // capim-caninha: hastes eretas e altas, folhas estreitas, espigas na ponta
     for (let i = 0; i < 38; i++) {
-      const bx = 128 + (r() - .5) * 50, lean = (r() - .5) * 46, top = 150 + r() * 100;
-      g.strokeStyle = grey(.6 + r() * .36); g.lineWidth = 1.5 + r() * 1.6; g.lineCap = 'round';
+      const bx = 128 + (r() - .5) * 60, lean = (r() - .5) * 150, top = 110 + r() * 120;
+      g.strokeStyle = grey(.5 + r() * .5); g.lineWidth = 1.2 + r() * 1.2; g.lineCap = 'round';
       g.beginPath(); g.moveTo(bx, 256); g.quadraticCurveTo(bx + lean * .2, 256 - top * .6, bx + lean, 256 - top); g.stroke();
     }
     for (let i = 0; i < 12; i++) { const bx = 128 + (r() - .5) * 46, lean = (r() - .5) * 26, top = 190 + r() * 60; stroke(bx, 256, bx + lean, 256 - top, 1.4, .75); g.fillStyle = '#ffe9b8'; g.beginPath(); g.ellipse(bx + lean, 256 - top - 6, 3.2, 14, 0, 0, 7); g.fill(); }
