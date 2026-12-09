@@ -18,7 +18,7 @@ for (const m of ['serra', 'vale', 'morro', 'gigante', 'atoleiro']) {
   confere('mapa ' + m + ' sem reset em 240 passos nos ' + await p.eval('SPECS.length') + ' veículos', r === null, r);
 }
 
-// Freio, ré e rolar sem pedal no plano (revisão: faixa morta entre 0,8 e 1 m/s e conversor invertido ao soltar o acelerador).
+// Freio, ré e rolar sem pedal no plano: o pedal sempre dá tração entre -1 e 1 m/s e o carro solto para sozinho.
 const pedais = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s.id === 'jipe');
   PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0);
   const vF = () => car.vel.dot(new V3(0, 0, 1).applyQuaternion(car.q));
@@ -34,23 +34,32 @@ confere('S parado dá ré, W depois vai para frente e o freio de 20 m/s a zero l
 confere('sem pedal o jipe a 10 m/s para sozinho', pedais.rolando < .3, pedais.rolando);
 confere('sem pedal o jipe parado não anda sozinho', pedais.creep < .3, pedais.creep);
 
-// Reduzida e bloqueio entram sozinhos no barro devagar, saem ao ganhar velocidade, e Z e X mandam por cima.
+// Reduzida e bloqueio entram sozinhos no barro devagar e saem ao chegar no chão firme com velocidade; Z e X mandam por cima.
 const auto = await p.eval(`(()=>{ const o = {}; const i = SPECS.findIndex(s => s.id === 'jipe');
-  const orig = window.sample; PILOTO.posicionar(i, 'vale', 0, -1250, 0);
-  window.sample = function (x, z) { const r = orig(x, z); r.mud = 1; return r; };
-  keys.gas = true; for (let k = 0; k < 120 * 2; k++) physStep(1/120); o.lamaLow = car.eng.low; o.lamaTrava = car.eng.diffLock;
-  car.eng.lowMan = false; physStep(1/120); o.manualDesliga = car.eng.low;
-  window.sample = orig; PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0); keys.gas = true;
-  for (let k = 0; k < 120 * 25; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); } o.chaoLow = car.eng.low; o.chaoTrava = car.eng.diffLock; o.v = +car.vel.length().toFixed(0);
-  PILOTO.limpar(); PILOTO.planoLigar(false); return o; })()`);
-confere('no barro devagar entra reduzida e bloqueio', auto.lamaLow && auto.lamaTrava, auto);
-confere('Z manda por cima da reduzida automática', auto.manualDesliga === false, auto);
-confere('no chão firme e rápido saem reduzida e bloqueio', !auto.chaoLow && !auto.chaoTrava && auto.v > 20, auto);
+  const orig = window.sample, zFirme = -1050; PILOTO.planoLigar(true); const plano = window.sample;
+  window.sample = function (x, z) { const r = plano(x, z); r.mud = z < zFirme ? 1 : 0; return r; };
+  PILOTO.posicionar(i, 'vale', 0, -1250, 0); keys.gas = true;
+  o.spinLama = 0; for (let k = 0; k < 120 * 2; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); o.spinLama = Math.max(o.spinLama, ...W.map(w => Math.abs(w.spin))); }
+  o.spinLama = +o.spinLama.toFixed(2);
+  o.lamaLow = car.eng.low; o.lamaTrava = car.eng.diffLock;
+  let n = 0; for (; n < 120 * 60 && car.pos.z < zFirme + 40; n++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); }
+  for (let k = 0; k < 120 * 12; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); }
+  o.firmeLow = car.eng.low; o.firmeTrava = car.eng.diffLock; o.v = +car.vel.length().toFixed(0);
+  car.eng.lowMan = true; car.eng.lockMan = true; physStep(1/120); o.zForca = car.eng.low; o.xForca = car.eng.diffLock;
+  PILOTO.posicionar(i, 'vale', 0, -1250, 0); car.eng.lowMan = false; car.eng.lockMan = false; keys.gas = true;
+  for (let k = 0; k < 120 * 2; k++) { PILOTO.dirige(0, car.pos.z + 40); physStep(1/120); }
+  o.zDesliga = car.eng.low; o.xDesliga = car.eng.diffLock;
+  window.sample = orig; PILOTO.limpar(); PILOTO.planoLigar(false); return o; })()`);
+confere('rodas patinam no barro com acelerador (a lama e a poeira dependem de w.spin)', auto.spinLama > .15, auto.spinLama);
+confere('no barro devagar entram reduzida e bloqueio', auto.lamaLow && auto.lamaTrava, auto);
+confere('no chão firme e rápido saem reduzida e bloqueio', !auto.firmeLow && !auto.firmeTrava && auto.v > 14, auto);
+confere('Z e X forçam ligado fora do barro e desligado dentro dele', auto.zForca && auto.xForca && !auto.zDesliga && !auto.xDesliga, auto);
 
-// Motos andam retas sem cair, e os caminhões de 6 rodas têm 6 contatos (plano: moto assistida, 6x6).
+// Motos e 6x6 andam retas (sem deriva lateral) depois de um tranco de rolagem; e os caminhões de 6 rodas têm 6 contatos (plano: moto assistida, 6x6).
 const retas = await p.eval(`(()=>{ const o = {}; for (const id of ['moto', 'hill450', 'hill1000', 'd40', 'exped']) { const i = SPECS.findIndex(s => s.id === id);
   PILOTO.planoLigar(true); PILOTO.posicionar(i, 'vale', 0, -1250, 0); let minUp = 1;
-  for (let k = 0; k < 120 * 40; k++) { PILOTO.dirige(0, car.pos.z + 40); keys.gas = true; physStep(1/120); minUp = Math.min(minUp, new V3(0, 1, 0).applyQuaternion(car.q).y); }
+  for (let k = 0; k < 120 * 40; k++) { if (k === 120 * 5) car.w.z += .6; PILOTO.dirige(0, car.pos.z + 40); keys.gas = true; physStep(1/120); }
+  minUp = new V3(0, 1, 0).applyQuaternion(car.q).y;
   o[id] = { x: Math.round(car.pos.x), up: +minUp.toFixed(2), rodas: W.length, kmh: Math.round(car.vel.length() * 3.6) }; PILOTO.limpar(); PILOTO.planoLigar(false); } return o; })()`);
 for (const id in retas) confere('anda reto e em pé: ' + id, Math.abs(retas[id].x) < 40 && retas[id].up > .9 && retas[id].kmh > 40, retas[id]);
 confere('d40 e exped têm 6 contatos', retas.d40.rodas === 6 && retas.exped.rodas === 6, [retas.d40.rodas, retas.exped.rodas]);

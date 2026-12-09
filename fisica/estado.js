@@ -1,6 +1,6 @@
 'use strict';
 const car = { pos: new V3(), vel: new V3(), q: new THREE.Quaternion(), w: new V3(), steer: 0, steerIn: 0, drive: 0, dirt: 0, wet: 0, upside: 0, scrape: 0,
-  eng: { w: 90, rpm: 850, gear: 1, dir: 1, low: false, lock: false, shiftT: 0, since: 1, diffLock: false, thr: 0 } };
+  eng: { w: 90, rpm: 850, gear: 1, dir: 1, low: false, lock: false, shiftT: 0, since: 1, diffLock: false } };
 const keys = { winch: false, gas: false, brake: false, left: false, right: false, hand: false };
 let DRIVEN = [], AXLES = [];
 

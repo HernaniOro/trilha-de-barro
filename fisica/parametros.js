@@ -4,7 +4,7 @@
 // longitudinal e lateral do pico e s é a fração do pico que sobra com o pneu deslizando.
 const SURF = {
   road: { mu: .95, kx: .11, ky: .16, s: .88 },
-  grass: { mu: .70, kx: .15, ky: .20, s: .85 },
+  grass: { mu: .75, kx: .15, ky: .20, s: .85 },
   mud: { mu: .36, kx: .24, ky: .32, s: .80 },
   water: { mu: .33, kx: .28, ky: .35, s: .65 }
 };

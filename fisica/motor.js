@@ -18,8 +18,8 @@ function resetPowertrain() {
 
 // Divide o torque T (>= 0) entre saídas de capacidades c[] e pesos wt[]: aberto entrega o mesmo por peso até a saída mais fraca
 // patinar; travado reparte pela capacidade de cada uma; o autoblocante mistura os dois.
-function diffSplit(T, c, wt, lock, out, n, tc) {
-  const m = tc ? .9 : .98;
+function diffSplit(T, c, wt, lock, out, n) {
+  const m = .98;
   let teOpen = T, S = 0;
   for (let j = 0; j < n; j++) { teOpen = Math.min(teOpen, m * c[j] / wt[j]); S += c[j]; }
   const tl = Math.min(T, m * S);
@@ -54,7 +54,7 @@ function autoTraction(E, P, thr, vF) {
 // Calcula o torque de cada roda movida; o resultado vai em w.tDrive.
 function powertrainStep(dt, thr, vF) {
   const E = car.eng, P = VS.pt, nG = P.gears.length;
-  for (const w of W) w.tDrive = 0;
+  for (const w of W) { w.tDrive = 0; w.excess = 0; }
   E.since += dt;
   // mesmo limiar de 1 m/s do freio de serviço em physStep: entre -1 e 1 o pedal sempre dá tração, nunca zona morta
   if (E.dir > 0 && keys.brake && !keys.gas && vF <= 1) { E.dir = -1; E.gear = 1; }
@@ -80,7 +80,7 @@ function powertrainStep(dt, thr, vF) {
     if (thr > .5) {
       const f0 = force(g);
       if (g < nG && (f0 === 0 || force(g + 1) > f0 * 1.12)) to = g + 1;
-      else if (g > 1 && force(g - 1) > f0 * 1.12) to = g - 1;
+      else if (g > 1 && force(g - 1) > f0 * 1.12 && wg * rat(g - 1) / wr <= .9) to = g - 1;
     } else if (g < nG && E.w > wr * .62) to = g + 1;
     else if (g > 1 && E.w < wr * .26) to = g - 1;
     if (to !== g) { E.gear = to; E.shiftT = P.shiftT; E.since = 0; }
@@ -111,19 +111,24 @@ function powertrainStep(dt, thr, vF) {
   const Tw = Tt * ratio * P.eta;                  // torque total nas rodas, com sinal
   if (!Tw || !c) return;
   const sgn = Math.sign(Tw), T = Math.abs(Tw), nA = AXLES.length;
-  const lockC = E.diffLock ? 1 : P.centerLock, lockA = E.diffLock ? 1 : P.axleLock, tc = !!VS.tc;
+  const lockC = E.diffLock ? 1 : P.centerLock, lockA = E.diffLock ? 1 : P.axleLock;
   for (let a = 0; a < nA; a++) {
     let cs = 0; const A = AXLES[a];
     for (let j = 0; j < A.w.length; j++) { const w = A.w[j]; w.capT = w.ground ? w.mu * w.nl * w.rad : 0; cs += w.capT; }
     _cap[a] = cs; _wt[a] = 1 / nA;
   }
-  diffSplit(T, _cap, _wt, lockC, _tq2, nA, tc);
+  diffSplit(T, _cap, _wt, lockC, _tq2, nA);
   for (let a = 0; a < nA; a++) {
     const A = AXLES[a], n = A.w.length, cc = [], ww = [], out = [];
     for (let j = 0; j < n; j++) { cc[j] = A.w[j].capT; ww[j] = 1 / n; }
-    diffSplit(_tq2[a], cc, ww, lockA, out, n, tc);
+    diffSplit(_tq2[a], cc, ww, lockA, out, n);
     for (let j = 0; j < n; j++) A.w[j].tDrive = sgn * out[j];
   }
+  // torque que o motor pede e o pneu não segura: vira w.excess, que alimenta a patinagem (lama, poeira e som) mesmo com o torque limitado ao pico de aderência
+  let got = 0, capAll = 0;
+  for (const w of DRIVEN) { got += Math.abs(w.tDrive); capAll += w.capT || 0; }
+  const ex = capAll > 0 ? Math.max(0, (T - got) / capAll) : 0;
+  for (const w of DRIVEN) w.excess = w.ground ? ex : 0;
 }
 
 // primeiro ponto da ordem de carga em que o estado do carro e o trem de força existem

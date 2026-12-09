@@ -46,4 +46,4 @@ Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr
 
 ## Testes da física
 
-`testes/` roda o jogo num Chromium real por CDP, sem renderizar: `node testes/fisica.mjs` (mapas, pneu da oficina e da bancada, 10 rodas, chaves de recorde), `node testes/guincho.mjs` (guincho em árvore) e `node testes/rede.mjs` (duas janelas pelo `server.js`). `baseline.mjs` e `ordem.mjs` medem velocidade máxima e ordem de subida do Morro do Desafio; `piloto.js` é o piloto automático injetado na página. Precisam do Chromium (`CHROMIUM` muda o caminho).
+`testes/` roda o jogo num Chromium real por CDP, sem renderizar: `node testes/fisica.mjs` (mapas sem reset, pneu da oficina e da bancada, 10 rodas, chaves de recorde, freio e ré, rolar e não andar sozinho, patinagem no barro, reduzida e bloqueio automáticos e forçados por Z e X, motos retas, 6 contatos), `node testes/guincho.mjs` (guincho em árvore) e `node testes/rede.mjs` (duas janelas pelo `server.js`). `baseline.mjs` e `ordem.mjs` medem velocidade máxima e ordem de subida do Morro do Desafio; `piloto.js` é o piloto automático injetado na página. Precisam do Chromium (`CHROMIUM` muda o caminho).
