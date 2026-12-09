@@ -19,10 +19,10 @@ for (const m of ['serra', 'vale', 'morro', 'gigante', 'atoleiro']) {
 }
 
 // Estrada de cada mapa a 14 m/s com o jipe: nenhum reset (physStep reseta quando algo vira NaN) e nenhum capotamento;
-// na Serra a volta inteira. Nos mapas de rampa e degrau a estrada passa por elas, na água e na lama do Atoleiro.
-for (const [m, seg, voltas] of [['serra', 170, 1], ['vale', 100, 0], ['morro', 100, .5], ['gigante', 100, .5], ['atoleiro', 100, 0]]) {
+// em cada mapa o jipe precisa avançar ao menos a fração de volta medida (com margem), que no Atoleiro, de barro fundo, é pequena.
+for (const [m, seg, voltas] of [['serra', 170, 1], ['vale', 100, .15], ['morro', 100, .5], ['gigante', 100, .5], ['atoleiro', 100, .07]]) {
   const r = await p.eval(`PILOTO.seguirEstrada(SPECS.findIndex(s => s.id === 'jipe'), '${m}', ${seg}, 14)`);
-  confere('jipe segue a estrada de ' + m + ' sem reset nem capotar' + (voltas ? ' e completa ' + voltas + ' volta' : ''), r.resets === 0 && r.capot === 0 && r.voltas >= voltas, r);
+  confere('jipe segue a estrada de ' + m + ' sem reset nem capotar' + (voltas ? ' e avança ' + voltas + ' volta' : ''), r.resets === 0 && r.capot === 0 && r.voltas >= voltas, r);
 }
 
 // Freio, ré e rolar sem pedal no plano: o pedal sempre dá tração entre -1 e 1 m/s e o carro solto para sozinho.
