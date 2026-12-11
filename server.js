@@ -1,5 +1,5 @@
 /*
-  Trilha de Barro — servidor de rede local
+  Adrenamud — servidor de rede local
   Sem dependências: serve os arquivos da pasta e faz o relay WebSocket entre os jogadores.
 
   Uso:   node server.js            (porta 3000)
@@ -161,7 +161,7 @@ server.listen(PORT, () => {
   const ips = [];
   for (const arr of Object.values(os.networkInterfaces())) for (const n of arr || [])
     if (n.family === 'IPv4' && !n.internal) ips.push(n.address);
-  console.log('\n  Trilha de Barro — servidor no ar');
+  console.log('\n  Adrenamud — servidor no ar');
   if (INDEX) console.log('  Servindo o jogo: ' + INDEX);
   else console.log('  ATENÇÃO: não achei nenhum arquivo .html nesta pasta. Coloque o jogo aqui e reinicie.');
   console.log('  ------------------------------------');

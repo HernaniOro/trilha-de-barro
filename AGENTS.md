@@ -1,4 +1,4 @@
-# Trilha de Barro 2: guia para quem mexe no código
+# Adrenamud: guia para quem mexe no código
 
 Jogo 3D de off-road no navegador (three.js r187, fixo por import map do jsDelivr), sem etapa de build. `index.html` só tem a página, o import map e a lista de carga; o código mora em 16 pastas, uma por feature. `server.js` (servidor HTTP + WebSocket da rede local) fica na raiz.
 
