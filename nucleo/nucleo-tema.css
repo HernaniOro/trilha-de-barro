@@ -21,7 +21,6 @@ html,body{font-family:Saira,"Segoe UI",Roboto,system-ui,sans-serif;letter-spacin
 #card{max-width:560px}
 #sign{background:none;border:0;outline:0;transform:none;box-shadow:none;padding:0;color:var(--poeira)}
 #sign h1{font:800 clamp(64px,10.5vw,138px)/.84 "Big Shoulders Stencil Display","Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.005em;color:var(--poeira);text-shadow:0 6px 30px rgba(0,0,0,.45)}
-#sign h1 .v2{color:var(--placa)}
 #sign p{display:inline-block;margin:16px 0 0;padding:5px 12px;background:var(--placa);color:var(--ink);font:800 15px/1.1 "Saira Condensed",sans-serif;letter-spacing:.04em;
   clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
 #lead{font-size:17px;line-height:1.55;color:rgba(242,239,232,.86);margin:22px 0 18px;text-shadow:none}
