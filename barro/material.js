@@ -10,8 +10,8 @@ const GROUND_SCALE = [.42, .36, .3, .5];   // repetições por metro: barro, ter
 const GROUND_ROUGH = [.26, .86, .9, .78];
 // Quadrado onde a malha das trilhas (barro/trilha.js) substitui o chão comum: centro (x, z), meia largura e ligado (0 ou 1).
 const RUTU = { box: { value: new THREE.Vector4(0, 0, 0, 0) } };
-// rut: material da malha das trilhas. Lê o atributo rutw (x: barro revolvido ou alisado, 0..1; y: água parada, 0..1),
-// que deixa o chão molhado e, com água, liso e escuro como as poças. Sem rut, o material recorta o quadrado de RUTU.box.
+// rut: material da malha das trilhas. Lê o atributo rutw (x: barro revolvido ou alisado, 0..1; y: água parada, -2..1),
+// que deixa o chão molhado e, com água (y acima de 0; negativo é seco), liso e escuro como as poças. Sem rut, o material recorta o quadrado de RUTU.box.
 function makeGroundMaterial(opts, rut) {
   const mat = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 1 }, opts));
   mat.onBeforeCompile = sh => {
@@ -72,7 +72,7 @@ function makeGroundMaterial(opts, rut) {
         gRough = clamp(rg * (.82 + .36 * vn(vWP.xz * 2.7)) * (1.0 - .45 * gWet), .06, 1.0);
         gNt = vec3(nt.xy * mix(.8, .45, gWet), max(nt.z, .3));
         float wk = smoothstep(0.0, .5, vRut.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.26, .095, .045), vec3(.05, .02, .012), vRut.y), wk * .92);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.26, .095, .045), vec3(.05, .02, .012), clamp(vRut.y, 0.0, 1.0)), wk * .92);
         gRough = mix(gRough, .04, wk); gNt = mix(gNt, vec3(0.0, 0.0, 1.0), wk); gNg = normalize(mix(gNg, vec3(0.0, 1.0, 0.0), wk));
       }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `

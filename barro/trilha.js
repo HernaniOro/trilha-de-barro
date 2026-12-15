@@ -51,10 +51,11 @@ function rutRefresh(i0, i1, j0, j1) {
   i0 = Math.max(0, i0); j0 = Math.max(0, j0); i1 = Math.min(n - 1, i1); j1 = Math.min(n - 1, j1);
   for (let j = j0; j <= j1; j++) for (let i = i0, k = j * n + i0; i <= i1; i++, k++) {
     const x = pos[k * 3], z = pos[k * 3 + 2], dep = rutAt(x, z), wd = dep - RUT.wtab[k];
-    // onde a trilha passa do lençol d'água, o vértice fica no nível da água
+    // onde a trilha passa do lençol d'água, o vértice fica no nível da água; rutw.y leva a profundidade com sinal
+    // (negativa no seco) para a margem da água ser traçada no shader, entre os vértices, e não em degraus
     hy[k] = RUT.baseH[k] - (wd > 0 ? RUT.wtab[k] : dep);
     pos[k * 3 + 1] = hy[k] - RUT.low[k];
-    rw[k * 2] = Math.min(1, Math.abs(dep) / .06) * .7 + slickAt(x, z) * .3; rw[k * 2 + 1] = clamp(wd / .05, 0, 1);
+    rw[k * 2] = Math.min(1, Math.abs(dep) / .06) * .7 + slickAt(x, z) * .3; rw[k * 2 + 1] = clamp(wd / .05, -2, 1);
   }
   const nor = RUT.nor;
   for (let j = Math.max(1, j0 - 1); j <= Math.min(n - 2, j1 + 1); j++) for (let i = Math.max(1, i0 - 1), k = j * n + i; i <= Math.min(n - 2, i1 + 1); i++, k++) {
