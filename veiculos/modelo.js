@@ -128,6 +128,7 @@ function buildAll(id) {
   world = new THREE.Group(); scene.add(world);
   puddles = []; trees = []; mistParts = []; checkpoints = MAP.stair ? stairCheckpoints() : []; cpNow = 0; gd.fill(99); glat.fill(0); gs.fill(0); gry.fill(0);
   buildWorld(); buildTerrain(); buildRoad(); buildScenery(); buildMap(); buildTreeGrid();
+  mudReset();
   for (let i = 0; i < MARKS; i++) marks.setMatrixAt(i, zeroM);
   marks.instanceMatrix.needsUpdate = true;
   if (VS) loadBest();
@@ -242,7 +243,7 @@ function makeVehicle(spec) {
     body.add(pivot);
     return {
       m: new V3(...m), mw: new V3(), front: wheelFrontOf(spec, i), side, pivot, spinner,
-      rad: wheelRadOf(spec, i), omega: 0, tDrive: 0, mu: 0, mate: -1,
+      rad: wheelRadOf(spec, i), bw: .23 * (spec.wheelInfo ? spec.tireW : (spec.tireWRear && i >= 2) ? spec.tireWRear : spec.tireW), omega: 0, tDrive: 0, mu: 0, mate: -1,
       t: 1, comp: 0, ground: false, hp: new V3(), n: new V3(0, 1, 0), wf: new V3(0, 0, 1), ws: new V3(1, 0, 0),
       vl: 0, vs: 0, spin: 0, mud: 0, d: 0, pud: -1, water: 0, waterY: 0, load: 0, rot: 0, ext: spec.rest, lastMark: new V3(1e9, 0, 0), wasWet: false
     };

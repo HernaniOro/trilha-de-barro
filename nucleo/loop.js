@@ -28,10 +28,7 @@ function frame(now) {
     const wr = w.rad || RAD;
     const target = w.ground ? clamp(w.t - wr, .06, REST) : REST;
     w.ext = lerp(w.ext, target, w.ground ? 1 : 1 - Math.exp(-dt * 8));
-    // afundamento só gráfico: a roda entra no barro sem mudar a física
-    const sinkT = w.ground ? Math.min(wr * .55, (w.mud || 0) * wr * .22 + (w.bog || 0) * wr * .4 + (w.water > 0 ? wr * .1 : 0)) : 0;
-    w.sink = lerp(w.sink || 0, sinkT, 1 - Math.exp(-dt * 6));
-    w.pivot.position.y = w.m.y - w.ext - w.sink;
+    w.pivot.position.y = w.m.y - w.ext;
     w.pivot.rotation.y = w.front ? car.steer : 0;
     w.rot += w.omega * dt; w.spinner.rotation.x = w.rot;
     if (!w.ground) { w.lastMark.set(1e9, 0, 0); w.wasWet = false; continue; }
@@ -39,7 +36,8 @@ function frame(now) {
     const spinning = Math.abs(w.spin) > .15;
     if (spinning) spinMax = Math.max(spinMax, Math.abs(w.spin));
     if (running) {
-      addMark(w);
+      // onde a roda afunda, a trilha é o próprio relevo: a marca plana fica só para o chão firme
+      if (w.zr < .015) addMark(w); else w.lastMark.set(1e9, 0, 0);
       const avl = Math.abs(w.vl), sgn = Math.sign(w.vl) || 1;
       if (w.water > 0) {
         if (!w.wasWet && avl > 3) { splashSound(avl); for (let k = 0; k < avl * 3; k++) emit(w.hp.x, w.waterY, w.hp.z, (Math.random() - .5) * avl * .6 + w.ws.x * (Math.random() - .5) * 6, 1.5 + Math.random() * avl * .35, (Math.random() - .5) * avl * .6 + w.ws.z * (Math.random() - .5) * 6, 2, w.waterY - .05); }
@@ -50,6 +48,12 @@ function frame(now) {
             w.ws.x * s * (1.5 + Math.random() * 2.5) - w.wf.x * sgn * avl * .15, 1.2 + Math.random() * 2.2 + avl * .08, w.ws.z * s * (1.5 + Math.random() * 2.5) - w.wf.z * sgn * avl * .15, 2, w.waterY - .05);
         }
         wet = true;
+      } else if (w.rutW > .03 && avl > 2) {
+        // água da trilha espirra para os lados
+        for (let k = 0; k < avl * 4 * dt + Math.random() - .5; k++) {
+          const s = Math.random() < .5 ? -1 : 1;
+          emit(w.hp.x + w.ws.x * s * .2, w.rutY + .03, w.hp.z + w.ws.z * s * .2, w.ws.x * s * (1 + Math.random() * 2), 1 + Math.random() * 1.6 + avl * .06, w.ws.z * s * (1 + Math.random() * 2), 2, w.rutY - .05);
+        }
       } else if (w.mud > .35 && (avl > 2 || spinning)) {
         const rate = (avl * 1.4 + Math.abs(w.spin) * 30) * w.mud * dt * 2;
         for (let k = 0; k < rate + Math.random() - .5; k++) {
@@ -78,6 +82,8 @@ function frame(now) {
   updateCamera(dt);
   updateWinch(dt);
   mpUpdate(dt);
+  mudRelax(dt);
+  { const c = menu === 'build' ? BUILD.origin : car.pos; rutUpdate(c.x, c.z); }
 
   const vF = car.vel.dot(_fw), kmh = Math.abs(vF) * 3.6;
   veh.needle.rotation.z = -2.356 + clamp(kmh / 160, 0, 1) * 4.712;

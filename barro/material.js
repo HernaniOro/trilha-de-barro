@@ -8,16 +8,21 @@
 //  - molhado: onde há barro o chão escurece e fica liso e brilhante
 const GROUND_SCALE = [.42, .36, .3, .5];   // repetições por metro: barro, terra, capim, cascalho
 const GROUND_ROUGH = [.26, .86, .9, .78];
-function makeGroundMaterial(opts) {
+// Quadrado onde a malha das trilhas (barro/trilha.js) substitui o chão comum: centro (x, z), meia largura e ligado (0 ou 1).
+const RUTU = { box: { value: new THREE.Vector4(0, 0, 0, 0) } };
+// rut: material da malha das trilhas. Lê o atributo rutw (x: barro revolvido ou alisado, 0..1; y: água parada, -2..1),
+// que deixa o chão molhado e, com água (y acima de 0; negativo é seco), liso e escuro como as poças. Sem rut, o material recorta o quadrado de RUTU.box.
+function makeGroundMaterial(opts, rut) {
   const mat = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 1 }, opts));
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTexD = { value: groundColorTex }; sh.uniforms.uTexN = { value: groundNormalTex };
     sh.uniforms.uScale = { value: new THREE.Vector4(...GROUND_SCALE) }; sh.uniforms.uRough = { value: new THREE.Vector4(...GROUND_ROUGH) };
-    sh.vertexShader = 'attribute vec4 mixw;\nvarying vec4 vMix;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      vMix = mixw; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.uniforms.uBox = RUTU.box;
+    sh.vertexShader = 'attribute vec4 mixw;\nattribute vec2 rutw;\nvarying vec2 vRut;\nvarying vec4 vMix;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vRut = ${rut ? 'rutw' : 'vec2(0.0)'}; vMix = mixw; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2DArray uTexD; uniform sampler2DArray uTexN; uniform vec4 uScale; uniform vec4 uRough;
-      varying vec4 vMix; varying vec3 vWP; varying vec3 vWN;
+      varying vec4 vMix; varying vec3 vWP; varying vec3 vWN; varying vec2 vRut; uniform vec4 uBox;
       float gWet; float gRough; vec3 gNt; vec3 gNg;
       float hn(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -29,12 +34,13 @@ function makeGroundMaterial(opts) {
         n = mix(textureGrad(uTexN, vec3(p, l), dx, dy).rgb, textureGrad(uTexN, vec3(q, l), dx * .29, dy * .29).rgb, k) * 2.0 - 1.0;
       }`).replace('#include <color_fragment>', '').replace('#include <map_fragment>', `
       {
+        ${rut ? '' : 'if (uBox.w > .5 && max(abs(vWP.x - uBox.x), abs(vWP.z - uBox.y)) < uBox.z) discard;'}
         vec3 Ng = normalize(vWN); gNg = Ng;
         float k = smoothstep(.3, .7, vn(vWP.xz * .06));
         float tri = smoothstep(.234, .4, 1.0 - Ng.y);
         vec3 aw = pow(abs(Ng), vec3(4.0)); aw /= aw.x + aw.y + aw.z;
         vec2 dxy = dFdx(vWP.xz), dyy = dFdy(vWP.xz), dxx = dFdx(vWP.zy), dyx = dFdy(vWP.zy), dxz = dFdx(vWP.xy), dyz = dFdy(vWP.xy);
-        vec3 cc[4]; vec3 nn[4]; float a[4]; float W[4] = float[4](vMix.x, vMix.y, vMix.z, vMix.w);
+        vec3 cc[4]; vec3 nn[4]; float a[4]; float W[4] = float[4](vMix.x + vRut.x * .8, vMix.y, vMix.z, vMix.w);
         float mx = 0.0;
         for (int i = 0; i < 4; i++) {
           cc[i] = vec3(0.0); nn[i] = vec3(0.0, 0.0, 1.0); a[i] = 0.0;
@@ -59,12 +65,15 @@ function makeGroundMaterial(opts) {
         for (int i = 0; i < 4; i++) {
           float bi = b[i] / bs; alb += cc[i] * bi; nt += nn[i] * bi; rg += uRough[i] * bi;
         }
-        gWet = smoothstep(.12, .75, vMix.x);
+        gWet = max(smoothstep(.12, .75, vMix.x), vRut.x);
         alb *= mix(vec3(1.0), vec3(vColor) * 1.9, .3);
         alb *= 1.0 - .4 * gWet;
         diffuseColor.rgb *= alb;
         gRough = clamp(rg * (.82 + .36 * vn(vWP.xz * 2.7)) * (1.0 - .45 * gWet), .06, 1.0);
         gNt = vec3(nt.xy * mix(.8, .45, gWet), max(nt.z, .3));
+        float wk = smoothstep(0.0, .5, vRut.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.26, .095, .045), vec3(.05, .02, .012), clamp(vRut.y, 0.0, 1.0)), wk * .92);
+        gRough = mix(gRough, .04, wk); gNt = mix(gNt, vec3(0.0, 0.0, 1.0), wk); gNg = normalize(mix(gNg, vec3(0.0, 1.0, 0.0), wk));
       }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', `
       {
@@ -75,6 +84,6 @@ function makeGroundMaterial(opts) {
         normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz);
       }`);
   };
-  mat.customProgramCacheKey = () => 'ground';
+  mat.customProgramCacheKey = () => rut ? 'ground-rut' : 'ground';
   return mat;
 }

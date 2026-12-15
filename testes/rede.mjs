@@ -1,4 +1,5 @@
-// Duas janelas pelo servidor da rede local: uma vê a outra e a guincha (intenção: guincho entre jogadores preservado).
+// Duas janelas pelo servidor da rede local: uma vê a outra e a guincha (intenção: guincho entre jogadores preservado)
+// e uma vê a trilha que a outra deixa no barro.
 import { abrir } from './cdp.mjs';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -27,7 +28,17 @@ try {
   let pulled = false;
   for (let t = 0; t < 40 && !pulled; t++) { await bomba(5); pulled = await b.eval(`!!MP.pulledBy`); }
   const d = await a.eval(`winch.tension`);
-  console.log(JSON.stringify({ vis, visB, ...r, pulled, tensao: d }), 'erros', JSON.stringify([...a.erros, ...b.erros].slice(0, 5)));
-  ok = vis && visB && r.c === 'player' && r.on && pulled && !a.erros.length && !b.erros.length;
+  // Intenção: "as trilhas dos outros jogadores são desenhadas a partir das posições transmitidas". A solta o guincho e
+  // é posto parado num trecho de barro da estrada; na janela de B, a grade de barro afunda debaixo das rodas de A.
+  const barro = await a.eval(`(()=>{ if (winch.on) toggleWinch(); keys.winch = false; const dy = car.pos.y - sample(car.pos.x, car.pos.z).h;
+    let m = null; for (let k = 0; k < NS; k++) for (const o of [0, 1.5, -1.5]) { const x = PX[k] + TZ[k] * o, z = PZ[k] - TX[k] * o; sample(x, z);
+      if (S.pud < 0 && (!m || S.mud > m.mud)) m = { x, z, h: S.h, mud: S.mud }; }
+    if (m && m.mud > .5) { car.pos.set(m.x, m.h + dy, m.z); car.vel.set(0, 0, 0); car.w.set(0, 0, 0); car.q.set(0, 0, 0, 1); return true; }
+    return false; })()`);
+  await bomba(60);
+  const trilha = await b.eval(`(()=>{ const p = [...MP.players.values()][0], v = new V3();
+    return Math.max(...p.v.W.map(w => { v.copy(w.m).applyQuaternion(p.visQ).add(p.vis); return rutAt(v.x, v.z); })); })()`);
+  console.log(JSON.stringify({ vis, visB, ...r, pulled, tensao: d, barro, trilha }), 'erros', JSON.stringify([...a.erros, ...b.erros].slice(0, 5)));
+  ok = vis && visB && r.c === 'player' && r.on && pulled && barro && trilha > .01 && !a.erros.length && !b.erros.length;
 } finally { if (a) await a.fechar(); if (b) await b.fechar(); srv.kill(); }
 process.exit(ok ? 0 : 1);

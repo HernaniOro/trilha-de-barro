@@ -154,10 +154,12 @@ function mpUpdate(dt) {
     p.v.group.position.copy(p.vis); setVehicleMud(p.v, p.dirt || 0, .4, p.vis.y - .6);
     p.v.group.quaternion.copy(p.visQ);
     p.rot += p.sp / p.v.spec.rad * dt;
+    // as rodas do outro jogador apertam a mesma grade de barro e ficam na altura do chão que sobra
+    mudRemote(p, dt);
     for (const w of p.v.W) {
       w.pivot.rotation.y = w.front ? p.st : 0;
       w.spinner.rotation.x = p.rot;
-      w.pivot.position.y = w.m.y - p.v.spec.rest * .72;
+      w.pivot.position.y = w.m.y - w.ext;
     }
     if (p.v.wheelSpin) {
       if (p.v.spec.steerKind === 'bar') p.v.wheelSpin.rotation.y = p.st * .9;

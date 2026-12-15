@@ -44,6 +44,7 @@ Para outra porta: `node server.js 8080`.
 - Oficina com 15 categorias: suspensão, pneus, turbo e pressão, motor, escapamento, rodas, capô, para-choque, faróis, body kit, guincho e pintura
 - Bancada de montagem livre com mais de 60 peças, até 10 rodas em qualquer lugar, modelos prontos e centro de gravidade visível
 - 5 mapas: Trilha da Serra, Travessia do Vale, Atoleiro, Morro do Desafio e Morro Gigante (com checkpoints)
+- Barro que afunda: a roda desce conforme o peso e o pneu, empurra barro para os lados e deixa trilhas que ficam (as dos outros jogadores também) e juntam água; no barro fundo do Atoleiro, quem para atola e sai com o guincho
 - Guincho em árvores e em outros jogadores
 - Hora do dia (manhã, meio-dia, entardecer) e dois níveis gráficos: Alto (sombras em cascata, oclusão ambiente N8AO, brilho, AgX) e Leve
 - Multijogador na rede local com colisão entre carros e placar
@@ -55,7 +56,7 @@ index.html       a página, o import map e a ordem de carga dos scripts e estilo
 nucleo/          utilidades, loop, entrada, partida do jogo
 render/          renderizador, cena, luzes, hora do dia, pós-processamento
 mapas/           mundo, relevo, estrada, os 5 mapas
-barro/           chão (texturas CC0 da Poly Haven, mistura por altura), poças e barro no veículo
+barro/           chão (texturas CC0 da Poly Haven, mistura por altura), poças, barro no veículo, grade de barro que afunda e malha das trilhas
 vegetacao/       árvores e arbustos gerados em código, capim em tufos, vento, cercas
 veiculos/        formas, modelos (carroceria, rodas, pneus) e os 18 veículos de fábrica
 fisica/          estado do carro, pneu, motor, câmbio, diferenciais e passo de física

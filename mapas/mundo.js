@@ -18,7 +18,7 @@ const MAPDEFS = {
     pl: [5, 7], pw: [2.4, 1.6], ps: [90, 120], pudSlope: .3, dens: .5, tuft: .9, mud: .15, fog: [0.76, 0.80, 0.84], fogD: .002 },
   atoleiro: { id: 'atoleiro', name: 'Atoleiro', half: 450, cell: 1, seed: 4242, amp: 46, freq: .0062, ridge: 14, nc: 34, smooth: 16, span: 720, rw: 2.9,
     road: (i, t) => 215 + 48 * Math.sin(3 * t + 1.1) + 26 * Math.sin(7 * t + .4) + (hash(i, 9) - .5) * 40,
-    pl: [5, 8], pw: [2.2, 1.4], ps: [18, 24], pudDeep: 1.9, pudSlope: .75, dens: 2.6, tuft: 1.1, forest: -.75, mud: .9, bog: 1, bogK: .55, roadBog: true,
+    pl: [5, 8], pw: [2.2, 1.4], ps: [18, 24], pudDeep: 1.9, pudSlope: .75, dens: 2.6, tuft: 1.1, forest: -.75, mud: .9, bog: 1, roadBog: true,
     roadTrees: 420, fog: [0.66, 0.70, 0.66], fogD: .0055, mist: 1 }
 };
 let trees = [], mistParts = [], checkpoints = [], cpNow = 0, cpBest = 0;

@@ -21,11 +21,12 @@ function physStep(dt) {
 
   for (const w of W) {
     w.mw.copy(w.m).applyQuaternion(q).add(car.pos);
-    w.ground = false; w.comp = 0; w.water = 0;
+    w.ground = false; w.comp = 0; w.water = 0; w.zr = 0; w.pan = 0; w.rutW = 0;
     if (_up.y > .25) {
       let t = (w.mw.y - sample(w.mw.x, w.mw.z).h) / _up.y;
       _mp.copy(w.mw).addScaledVector(_up, -clamp(t, 0, 3));
-      const gh = sample(_mp.x, _mp.z).h, gm = S.mud, gdd = S.d, gp = S.pud, gb = S.bog;
+      // o chão é o do mapa menos o que a grade de barro já afundou ali (barro/grade.js)
+      const zr = rutAt(_mp.x, _mp.z), gh = sample(_mp.x, _mp.z).h - zr, gm = S.mud, gdd = S.d, gp = S.pud, gb = S.bog;
       groundNormal(_mp.x, _mp.z, _n);
       t = ((w.mw.x - _mp.x) * _n.x + (w.mw.y - gh) * _n.y + (w.mw.z - _mp.z) * _n.z) / Math.max(.3, _up.dot(_n));
       w.t = t;
@@ -33,7 +34,9 @@ function physStep(dt) {
       if (comp > 0) {
         w.ground = true; w.comp = Math.min(comp, MAXC + .12); ng++;
         w.hp.copy(w.mw).addScaledVector(_up, -t);
-        w.mud = gm; w.d = gdd; w.pud = gp; w.bog = gb;
+        w.mud = gm; w.d = gdd; w.pud = gp; w.bog = gb; w.zr = zr; w.pan = mudPan(gm, gb);
+        // água parada no fundo da trilha
+        const rw = zr - mudWater(gm, gb); if (rw > .02 && w.pan > .05) { w.rutW = Math.min(rw, .3); w.rutY = w.hp.y + rw; }
         w.n.copy(_n);
         if (gp >= 0) { const depth = puddles[gp].y - w.hp.y; if (depth > 0) { w.water = Math.min(depth, .5); w.waterY = puddles[gp].y; } }
       }
@@ -64,9 +67,11 @@ function physStep(dt) {
     SF.kx = SURF.road.kx * wr + SURF.grass.kx * wg + SURF.mud.kx * wm;
     SF.ky = SURF.road.ky * wr + SURF.grass.ky * wg + SURF.mud.ky * wm;
     SF.s = SURF.road.s * wr + SURF.grass.s * wg + SURF.mud.s * wm;
-    let mu = lerp(SURF.road.mu, SURF.grass.mu, off); mu = lerp(mu, SURF.mud.mu * mg / gk, wm);
-    if (w.water > 0) {
-      const k = clamp(w.water * 4, 0, 1), W2 = SURF.water;
+    // barro alisado por roda patinando segura até 30% menos
+    let mu = lerp(SURF.road.mu, SURF.grass.mu, off); mu = lerp(mu, SURF.mud.mu * mg / gk * (w.pan > 0 ? 1 - .3 * slickAt(w.hp.x, w.hp.z) : 1), wm);
+    const wat = Math.max(w.water, w.rutW * .5);
+    if (wat > 0) {
+      const k = clamp(wat * 4, 0, 1), W2 = SURF.water;
       mu = lerp(mu, Math.min(mu, W2.mu * mg / gk), k); SF.kx = lerp(SF.kx, W2.kx, k); SF.ky = lerp(SF.ky, W2.ky, k); SF.s = lerp(SF.s, W2.s, k);
     }
     mu *= (.15 + .85 * sstep(.4, .75, w.n.y)) * gk;
@@ -118,11 +123,21 @@ function physStep(dt) {
     w.omega = w1;
     const fmaxX = SF.mu * Nl;
     let fx = clamp(fx0 * Nl + dFdw * (w1 - w0), -fmaxX, fmaxX);
-    const crr = (.018 + .06 * w.mud + .03 * sstep(5, 8, w.d) + w.water * .6) + (coast ? .02 : 0);
+    const crr = (.018 + .06 * w.mud + .03 * sstep(5, 8, w.d) + w.water * .6 + w.rutW * .3) + (coast ? .02 : 0);
     fx -= crr * Nl * clamp(vl / .3, -1, 1);
-    const bogF = (MAP.bogK || 0) * Math.pow(w.bog, 1.5) / mg * Nl * (1 + Math.abs(vl) * .08);
     _f.copy(w.wf).multiplyScalar(fx).addScaledVector(w.ws, fy * Nl);
-    if (bogF > 0) _f.addScaledVector(w.wf, -bogF * clamp(vl / .4, -1, 1)).addScaledVector(w.ws, -bogF * .5 * clamp(vs / .4, -1, 1));
+    if (w.pan > 0) {
+      // A roda afundada tem que subir o barro à frente: a inclinação da trilha ao longo da roda (sl) e de lado (ss)
+      // vira força, como numa rampa. Contra o movimento o barro ainda precisa ser empurrado (MUD_PUSH); a favor, só
+      // ajuda a rolar para o fundo. De lado, a trilha guia a roda. No barro raso (deep perto de 0) quase não segura.
+      // A distância e das leituras acompanha o raio: roda grande sobe a mesma parede com menos inclinação.
+      const e = .72 * rr, x = w.hp.x, z = w.hp.z, dv = clamp(vl / .3, -1, 1), deep = sstep(.1, .45, w.pan);
+      const sl = clamp((rutAt(x + w.wf.x * e, z + w.wf.z * e) - rutAt(x - w.wf.x * e, z - w.wf.z * e)) / (2 * e), -.7, .7);
+      const ss = clamp((rutAt(x + w.ws.x * e, z + w.ws.z * e) - rutAt(x - w.ws.x * e, z - w.ws.z * e)) / (2 * e), -.6, .6);
+      w.rutF = lerp(w.rutF || 0, sl * deep * (sl * dv < 0 ? MUD_PUSH / Math.sqrt(mg) : .6), .3); w.rutS = lerp(w.rutS || 0, ss * .6 * Math.max(.3, deep), .3);
+      // a roda afundada também é freada pela velocidade, tanto mais quanto mais fundo está: tira o embalo de quem entra rápido
+      _f.addScaledVector(w.wf, w.load * (w.rutF - MUD_VISC * deep * Math.max(0, w.zr) / rr * clamp(vl, -12, 12))).addScaledVector(w.ws, w.load * w.rutS);
+    } else w.rutF = w.rutS = 0;
     if (w.water > 0) _f.addScaledVector(_vp, -w.water * .76 * MASS * (VS.waterM || 1));
     _F.add(_f); _tq.crossVectors(_r2, _f); _T.add(_tq);
     // patinagem para som, poeira e lama: quanto o giro passa do escorregamento de pico ou o torque que o diferencial segura (w.excess);
@@ -130,6 +145,9 @@ function physStep(dt) {
     const driven = w.tDrive !== 0 || (keys.hand && !w.front);
     const sp = driven ? Math.min(3, Math.max(0, Math.abs(kap) / SF.kx - 1, w.excess)) * (w.excess ? (w.tDrive < 0 ? -1 : 1) : kap < 0 ? -1 : 1) : 0;
     w.spin = lerp(w.spin, sp, .08);
+    // a carga que aperta o barro é limitada a 1,6 vez a parada: a batida de um salto não cava um buraco;
+    // roda sem peso (carro apoiado na barriga) patina sem cavar
+    if (running && w.pan > 0) { const ls = MASS * G / W.length; mudPress(w.hp.x, w.hp.z, w.zr, w.pan, Math.min(w.load, 1.6 * ls) * (VS.bike ? 2 : 1), rr, w.bw, Math.abs(w.omega * rr - vl) * Math.min(1, w.load / ls), w.wf.x, w.wf.z, vl, dt); }
   }
   for (const [a, b] of PT.pairs) { const m = (W[a].omega + W[b].omega) / 2; W[a].omega = W[b].omega = m; }
 
@@ -143,10 +161,10 @@ function physStep(dt) {
   _F.addScaledVector(car.vel, -VS.aero * sp);
   for (const ax of ['x', 'z']) { const p = car.pos[ax]; if (Math.abs(p) > HALF - 25) _F[ax] -= Math.sign(p) * (Math.abs(p) - HALF + 25) * 20 * MASS + car.vel[ax] * 3 * MASS; }
 
-  car.scrape = 0;
+  car.scrape = 0; car.belly = 0;
   for (const c of CORNERS) {
     _mp.copy(c).applyQuaternion(q).add(car.pos);
-    const h = sample(_mp.x, _mp.z).h;
+    const h = sample(_mp.x, _mp.z).h - rutAt(_mp.x, _mp.z), pan = mudPan(S.mud, S.bog);
     if (_mp.y < h) {
       groundNormal(_mp.x, _mp.z, _n);
       const pen = (h - _mp.y) * _n.y;
@@ -158,6 +176,8 @@ function physStep(dt) {
       _vt.copy(_vp).addScaledVector(_n, -vn);
       const vtl = _vt.length();
       if (vtl > 1e-3) _f.addScaledVector(_vt, -.6 * fn * Math.min(1, vtl * 3) / vtl);
+      // a barriga arrasta: no barro mole o que encosta é freado pela velocidade, além do atrito
+      if (pan > .01) { _f.addScaledVector(_vt, -MUD_BELLY * MASS * Math.min(1, pen / .05) * Math.min(1, pan / .3)); car.belly++; }
       _F.add(_f); _tq.crossVectors(_r, _f); _T.add(_tq);
       car.scrape = Math.max(car.scrape, vtl);
     }
