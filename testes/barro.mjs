@@ -39,9 +39,10 @@ confere('a segunda passada do jipe aprofunda a trilha em mais de 5 mm', passadas
 // um quadro é desenhado; a base de cada roda desenhada, o ponto de contato da física e a malha fina desenhada ali
 // precisam coincidir.
 // Onde a trilha passa do lençol d'água, a malha mostra a água: a roda fica abaixo dela pela profundidade da água.
-const altura = await p.eval(`(async ()=>{
-  // o veículo recém-trocado cresce até o tamanho final em alguns quadros
-  for (let n = 0; n < 200 && (n < 3 || veh.group.scale.x < 1); n++) await new Promise(r => requestAnimationFrame(r));
+const altura = await p.eval(`(()=>{
+  // os quadros são chamados aqui, não esperados: a janela sem foco do navegador sem tela pode parar de pedir quadros.
+  // O veículo recém-trocado cresce até o tamanho final em alguns quadros.
+  for (let n = 0; n < 200 && (n < 3 || veh.group.scale.x < 1); n++) frame(last + 1000 / 60);
   const up = new V3(0, 1, 0).applyQuaternion(car.q), v = new V3(); let roda = 0, malha = 0, fundo = 0;
   veh.group.updateMatrixWorld(true);
   for (const w of W) { if (!w.ground) continue;
