@@ -5,7 +5,7 @@
 // foi alisado por roda patinando). A física (fisica/fisica.js) e o desenho (barro/trilha.js) leem a mesma grade por
 // rutAt, então a roda encosta na altura que aparece na tela.
 const MUD_C = .25, MUD_B = 128, MUD_OFF = 4096, MUD_MAXB = 300;
-// pressão (Pa) em que a roda afunda até o chão firme; abaixo dela afunda pela lei de Bekker, z ~ p^0,8.
+// pressão (Pa) em que a roda afunda até o chão firme; abaixo dela afunda pela lei de Bekker, z ~ p^0,6.
 // A área de contato é a largura do pneu vezes 1,05 raio: roda grande e larga flutua mais.
 const MUD_P0 = 290000;
 // MUD_TAU: tempo (s) para a roda chegar à profundidade de Bekker; MUD_DIG: m cavados por m de pneu patinando, até MUD_DIGMAX m/s
